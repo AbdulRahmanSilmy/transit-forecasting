@@ -43,8 +43,8 @@ will be scored once, for the final model only.
 
 The black line is the median actual delay for each 1-minute bin of
 predicted delay; a well-calibrated forecast follows the dotted y = x line.
-BC Transit's estimate is 0 s (on time) for almost every visit until about 90
-minutes out, and its early non-zero estimates overshoot. Ours tracks the
+BC Transit's estimate is 0 s (on time) for almost every visit two hours out,
+and an hour out its non-zero estimates overshoot. Ours tracks the
 actual delay from a day ahead.
 
 </details>
