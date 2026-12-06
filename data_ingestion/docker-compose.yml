@@ -64,7 +64,7 @@ services:
 
   # Exports each complete UTC day to Cloudflare R2 at 10:00 UTC, the feed's quietest time
   # and, when ARCHIVE_RETAIN_DAYS is set, deletes verified older days from
-  # MySQL. Needs the R2_* settings in .env.
+  # MySQL; then archives the current static GTFS. Needs the R2_* settings in .env.
   archive:
     logging: *default-logging
     build:
