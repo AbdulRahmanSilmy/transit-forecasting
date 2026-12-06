@@ -576,6 +576,7 @@ Links: issue numbers open the GitHub issue, whose **Experiment runs** section li
 
     B3's per-cell medians (segment × weekday × hour) gain far more support. It needs ≥ 5 links per cell, which a 2.5-week fall history can't give, and the median resists the summer shift. The candidate's smooth harmonic curve, and its centred hour correction, are fitted to all history equally, so they average the two regimes. At 08 h, for example, the fall's school peak is diluted by August.
 - Verdict: **H2 refuted as stated.** Pooling all history equally doesn't help the candidate (anchor-free +3.3 s), and **the study's comparative result does not stay intact:** with summer history, B3 beats the candidate on both scores (+2.0 s [+0.7, +3.5] scored, +2.5 s [+0.6, +4.8] anchor-free) and in every fold. **Keep `--history none` as the study default**; the candidate's edge over B3 depends on training only on the current timetable/season.
+- **Owner decision (2026-12-05):** the regime change is noted and deferred. Handling it (H13 and similar) waits until more data is collected and shorter-horizon prediction is solved. The study default stays `--history none`; the opt-in flag stays in the harness for later.
 - Next:
   1. Proposed **H13**: recency- or season-weighted history (e.g. weights decaying with age, or down-weighting the other timetable). The candidate keeps the fall's shape while B3-style cells still get support. Compare with both E018 and E021.
   2. Report B3 with history (E021: 120.8 s scored, 105.0 s anchor-free) as a stronger baseline to beat.
