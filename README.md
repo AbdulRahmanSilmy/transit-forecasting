@@ -1,14 +1,113 @@
 # Transit Forecasting
 
-Bus delay forecasting for BC Transit in Kelowna, built on our own archive of
-its GTFS-Realtime feed.
+Bus delay forecasting for BC Transit in Kelowna, built end to end: a
+Raspberry Pi that records BC Transit's live GTFS-Realtime feed, a cloud
+archive of that history, and a forecasting model evaluated against BC
+Transit's own published arrival estimates.
 
-A Raspberry Pi records the feed every 5 seconds and archives each day to
-Cloudflare R2. The `forecasting` package turns that history into analyses and
-models. Research studies test whether those models predict arrival delays
-better than BC Transit's own published estimates. The first study,
-[hwy97_delay](experiments/hwy97_delay/RESEARCH.md), covers Route 97 along
-Highway 97.
+## Results
+
+On Route 97 (Highway 97, Kelowna), **a forecast made a day ahead, from
+recurring traffic patterns alone, is more accurate than BC Transit's live
+arrival estimate until about 30 minutes before the bus arrives.**
+
+![Mean absolute error of arrival delay: BC Transit's estimate at each horizon vs our day-ahead forecast](docs/images/mae_by_forecast_horizon.png)
+
+| Forecast of each stop's arrival delay | Mean absolute error |
+|---|---|
+| BC Transit's earliest estimate (about 150 min before arrival) | 163 s |
+| BC Transit, 60 min before arrival | 155 s |
+| BC Transit, 30 min before arrival | 127 s |
+| **Our forecast, using only information available a day ahead** | **121 s** |
+| BC Transit, 10 min before arrival | 81 s |
+
+- **25% lower error than BC Transit's earliest estimate** (163 → 121 s;
+  95% confidence interval for the difference −47 to −36 s). It's better in
+  all 6 evaluation weeks and on 69% of individual stop visits.
+- **Better than a strong calendar baseline** (median travel time by segment,
+  weekday and hour) in all 6 weeks, so the gain comes from the learned
+  patterns, not just from averaging history.
+- **Inside about 30 minutes, live data wins:** BC Transit's 10-minute
+  estimate (81 s) uses where the bus actually is. Combining our recurring
+  forecast with live data is the next project.
+
+These are development-period results: 29,292 stop visits in the direction
+toward downtown Kelowna and UBC Okanagan, scored in six rolling weekly folds
+from 2026-09-28 to 2026-11-08. A two-week test period (2026-11-11 to 2026-11-24) is locked and
+will be scored once, for the final model only.
+
+<details>
+<summary>Forecast vs actual delay, visit by visit, at each horizon</summary>
+
+![Predicted vs actual arrival delay: BC Transit at each horizon and our day-ahead forecast](docs/images/predicted_vs_actual_by_horizon.png)
+
+The black line is the median actual delay for each 1-minute bin of
+predicted delay; a well-calibrated forecast follows the dotted y = x line.
+BC Transit's estimate is 0 s (on time) for almost every visit until about 90
+minutes out, and its early non-zero estimates overshoot. Ours tracks the
+actual delay from a day ahead.
+
+</details>
+
+### How the model works
+
+Delay builds up stop by stop. A bus's delay at stop $k$ is its delay at the
+previous stop, plus how much longer than scheduled the bus took to get
+there:
+
+$$d_k = d_{k-1} + T_k + W_k - S_k$$
+
+where $T_k$ is the travel time from the previous stop, $W_k$ the time spent
+waiting at the previous stop, and $S_k$ the scheduled time for both. The
+model learns the two parts that recur from day to day and chains them along
+the route:
+
+1. **Travel time per road segment, by time of day and day of week:** a
+   robust harmonic regression for each segment, plus a shrunk correction for
+   sharp hourly peaks such as the afternoon rush.
+2. **Holding at timepoints:** buses that run early wait for the schedule
+   at some stops. The model learns from the data which stops hold (4 of
+   the route's 12 intermediate stops) and how late buses recover there, without being told the timetable's
+   timepoints. Adding this cut error by 10 s.
+
+### How it was evaluated
+
+- **No look-ahead:** training uses only data published before each fold's
+  cutoff, with a one-day gap before the evaluation week. The evaluation
+  harness asserts this on every run.
+- **Fair comparison:** every method is scored on exactly the same stop
+  visits. Confidence intervals resample whole service days, because visits
+  on the same day are correlated.
+- **Controls:** a model trained on shuffled targets must do no better than
+  a plain median, so the scores can't come from leakage or the chaining
+  alone.
+- **A record of everything:** each experiment states its hypothesis and
+  predicted effect before it runs. Every run is logged with its commit and
+  MLflow run, negative results included, in the
+  [experiment log](experiments/hwy97_delay/LOG.md).
+- **Data checks found real defects:** a stale timezone database, outdated
+  final reports that would have been scored as truth, untracked journeys
+  reported as exactly on time, and overnight trips dropped by an ingestion
+  parsing bug. Each was traced,
+  fixed and documented in the
+  [data reference](docs/gtfs-rt-data.md).
+- **Human-owned evaluation:** experiments are run by an AI coding agent in
+  a [research loop](docs/agent-research-loop.md). The evaluation harness,
+  success criteria and locked test period are owner-controlled, and the
+  agent can't change them.
+
+### What's built
+
+| Piece | What it does |
+|---|---|
+| [Ingestion service](data_ingestion/README.md) | Polls the feed every 5 s on a Raspberry Pi, stores it in MySQL and exports each day to Parquet on Cloudflare R2 (58 tests, including Docker integration tests) |
+| [`forecasting` package](forecasting/README.md) | Data loading, traversal and dwell models, and the evaluation harness (656 unit tests) |
+| [Study](experiments/hwy97_delay/RESEARCH.md) | Research charter, frozen definitions, experiment log and the evaluation CLI, tracked in MLflow |
+
+The full study, including its definitions and success criterion, is in
+[experiments/hwy97_delay/RESEARCH.md](experiments/hwy97_delay/RESEARCH.md).
+
+## Architecture
 
 ```mermaid
 flowchart LR
