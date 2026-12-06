@@ -15,7 +15,7 @@ Read all three before starting.
 
 ## Procedure
 
-1. **Pick** the next ticket from the GitHub project [Hwy 97 delay forecasting](https://github.com/users/AbdulRahmanSilmy/projects/3): open issues labelled `study:<study>` in `Todo`, highest `Priority` first (P1 > P2 > P3, ties in board order), unless the owner named one. List them with `gh project item-list 3 --owner AbdulRahmanSilmy --format json`. Move it to `In Progress`. Restate it as a falsifiable claim.
+1. **Pick** the next ticket from the GitHub project [Hwy 97 recurring traffic patterns (no real-time adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/3): open issues labelled `study:<study>` in `Todo`, highest `Priority` first (P1 > P2 > P3, ties in board order), unless the owner named one. List them with `gh project item-list 3 --owner AbdulRahmanSilmy --format json`. Move it to `In Progress`. Restate it as a falsifiable claim.
 2. **Explore** with the `experiment-plots` skill before modelling: one plot at a time, look at each one and choose the next from what it shows, until the mechanism and the design are clear. Everything is logged to an MLflow exploration run; mark 2–4 key figures for the reviewer.
 3. **Predict** the expected direction and rough size of the effect, and write it in the new LOG entry *before* running.
 4. **Implement** the smallest change that tests it, in the package (`forecasting/forecasting/`). Add NumPy docstrings and focused unit tests. Follow `forecasting-development`.

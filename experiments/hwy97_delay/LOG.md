@@ -1,4 +1,4 @@
-# Experiment log: Hwy 97 delay forecasting
+# Experiment log: Hwy 97 recurring traffic patterns (no real-time adjustment)
 
 Append-only. One entry per run, including failed and negative results. Each entry must be reproducible from its git hash, and cites its **MLflow run ID** (local store `data/mlflow/`, experiment `hwy97_delay`; see HARNESS.md). MLflow holds the numbers, figures and predictions. This log holds the reasoning.
 
