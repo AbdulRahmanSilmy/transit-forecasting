@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on Keep a Changelog and this project uses Semantic Versioning.
 
+## [0.5.0] - 2026-12-06
+
+### Added
+- The nightly `archive` service now also archives the static GTFS feed to R2 every night (`static_gtfs/versions/content=<hash>/gtfs.zip` once per version, plus a fetch record per run under `static_gtfs/fetches/date=YYYY-MM-DD/`). Versions are identified by a hash of their tables, because the publisher's zips differ byte for byte even when the tables are the same. The realtime export and the static capture run independently; a failure in either is retried after an hour ([#52](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/52)).
+- Added `python -m data_ingestion.static_gtfs` with `capture` (archive the current feed now) and `backfill` (upload copies saved earlier, including directories of extracted tables).
+- Added `STATIC_GTFS_URL` to choose the feed; an empty value skips the static step.
+- Added `boto3` to the `archive` dependency group, and `archive.load_r2_settings` for tools that need only R2.
+
 ## [0.4.1] - 2026-11-27
 
 ### Fixed

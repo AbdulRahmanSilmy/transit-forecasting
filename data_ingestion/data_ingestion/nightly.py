@@ -6,11 +6,17 @@ Run as a long-lived service (the ``archive`` Compose service) with
 1. archives every complete UTC day not yet in R2, so a missed night catches
    up automatically;
 2. if ``ARCHIVE_RETAIN_DAYS`` is set, deletes MySQL days older than that
-   window whose R2 copies are verified (see :mod:`data_ingestion.retention`).
+   window whose R2 copies are verified (see :mod:`data_ingestion.retention`);
+3. downloads the static GTFS feed from ``STATIC_GTFS_URL`` and archives it
+   (see :mod:`data_ingestion.static_gtfs`). Set ``STATIC_GTFS_URL`` to an
+   empty value to skip this step.
 
-A run happens at start-up and then daily at ``ARCHIVE_RUN_AT_UTC``
-(``HH:MM``, default ``10:00``, the feed's quietest time). A failed run is logged and retried after
-``RETRY_DELAY``.
+Steps 1-2 and step 3 run independently: either can fail without stopping the
+other. A run happens at start-up and then daily at ``ARCHIVE_RUN_AT_UTC``
+(``HH:MM``, default ``10:00``, the feed's quietest time and after the
+publisher's daily static export at about 05:50 UTC). If any step fails, the
+whole run is retried after ``RETRY_DELAY``; repeating it is safe because
+archived days are skipped and a repeated static fetch only adds a record.
 """
 
 from __future__ import annotations
@@ -23,7 +29,7 @@ from datetime import time as clock_time
 from datetime import timedelta, timezone
 from typing import Callable, Mapping
 
-from . import archive, retention
+from . import archive, retention, static_gtfs
 
 logger = logging.getLogger(__name__)
 
@@ -122,6 +128,42 @@ def run_once(settings: archive.ArchiveSettings, retain_days: int | None) -> None
         retention.prune(settings, retain_days=retain_days)
 
 
+def run_steps(
+    settings: archive.ArchiveSettings, retain_days: int | None, static_url: str
+) -> bool:
+    """Run the realtime export and the static GTFS capture independently.
+
+    Parameters
+    ----------
+    settings : archive.ArchiveSettings
+        Source and archive settings.
+    retain_days : int or None
+        Retention window passed to :func:`run_once`.
+    static_url : str
+        Static GTFS URL; empty skips the capture.
+
+    Returns
+    -------
+    bool
+        True if every step succeeded. Failures are logged, not raised.
+    """
+    succeeded = True
+    try:
+        run_once(settings, retain_days)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Realtime archive export failed")
+        succeeded = False
+    if not static_url:
+        logger.info("STATIC_GTFS_URL is empty; static GTFS is not archived.")
+        return succeeded
+    try:
+        static_gtfs.capture(settings.r2, static_url)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Static GTFS capture failed")
+        succeeded = False
+    return succeeded
+
+
 def main(
     environ: Mapping[str, str] | None = None,
     *,
@@ -148,18 +190,17 @@ def main(
     environ = os.environ if environ is None else environ
     run_at = parse_run_at(environ.get("ARCHIVE_RUN_AT_UTC", DEFAULT_RUN_AT_UTC))
     retain_days = parse_retain_days(environ.get("ARCHIVE_RETAIN_DAYS"))
+    static_url = environ.get("STATIC_GTFS_URL", static_gtfs.DEFAULT_STATIC_GTFS_URL)
     settings = archive.load_archive_settings(environ=environ)
     runs = 0
     while max_runs is None or runs < max_runs:
         runs += 1
-        try:
-            run_once(settings, retain_days)
-        except Exception:  # pylint: disable=broad-exception-caught
-            logger.exception("Nightly archive run failed; retrying in %s", RETRY_DELAY)
-            wake = now() + RETRY_DELAY
-        else:
+        if run_steps(settings, retain_days, static_url.strip()):
             wake = next_run(now(), run_at)
             logger.info("Nightly archive run finished; next run at %s", wake)
+        else:
+            logger.error("Nightly archive run failed; retrying in %s", RETRY_DELAY)
+            wake = now() + RETRY_DELAY
         if max_runs is None or runs < max_runs:
             sleep(max((wake - now()).total_seconds(), 0))
 

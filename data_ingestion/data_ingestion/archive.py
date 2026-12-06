@@ -175,6 +175,37 @@ def load_archive_settings(
     return ArchiveSettings(mysql=mysql, r2=r2)
 
 
+def load_r2_settings(
+    env_file: str | Path | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """Resolve only the R2 settings, for tools that do not read MySQL.
+
+    Parameters
+    ----------
+    env_file : str or pathlib.Path or None, optional
+        Settings file whose values override ``environ``.
+    environ : collections.abc.Mapping or None, optional
+        Fallback variables; defaults to ``os.environ``.
+
+    Returns
+    -------
+    dict[str, str]
+        ``account_id``, ``bucket``, ``access_key_id``, and
+        ``secret_access_key``.
+
+    Raises
+    ------
+    ValueError
+        If any R2 setting is missing.
+    """
+    values = {**(os.environ if environ is None else environ), **read_env_file(env_file)}
+    missing = [name for name in _R2_SETTING_NAMES.values() if not values.get(name)]
+    if missing:
+        raise ValueError("Missing R2 settings: " + ", ".join(missing))
+    return {key: values[name] for key, name in _R2_SETTING_NAMES.items()}
+
+
 def archive_uri(bucket: str, table: str, day: date) -> str:
     """Return the R2 URI of one archived table-day.
 
