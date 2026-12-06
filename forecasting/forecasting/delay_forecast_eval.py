@@ -67,6 +67,50 @@ PERIODS = (
 
 
 @dataclass(frozen=True)
+class HistoryWindow:
+    """One month-sized window of extra training history before the dev snapshot.
+
+    History is loaded and prepared one window at a time (a single long load
+    exhausts memory). Only its training links are kept; it is never scored.
+
+    Attributes
+    ----------
+    dataset_id : str
+        Snapshot ID for this window.
+    archive_start, archive_end : str
+        Inclusive UTC R2 bounds of the load. They pad the kept service days
+        so every kept journey is complete.
+    first_day, last_day : datetime.date
+        Inclusive service days whose links are kept.
+    """
+
+    dataset_id: str
+    archive_start: str
+    archive_end: str
+    first_day: date
+    last_day: date
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> HistoryWindow:
+        """Build a window from its JSON form (ISO dates).
+
+        Parameters
+        ----------
+        raw : dict
+            Keys matching the attributes.
+
+        Returns
+        -------
+        HistoryWindow
+            Parsed window.
+        """
+        values = dict(raw)
+        for key in ("first_day", "last_day"):
+            values[key] = date.fromisoformat(values[key])
+        return cls(**values)
+
+
+@dataclass(frozen=True)
 class StudyConfig:
     """Frozen study definitions read from ``experiments/<study>/config.json``.
 
@@ -115,6 +159,11 @@ class StudyConfig:
     max_clock_mismatch_share : float
         Maximum monthly share of journeys whose descriptor offset is not a
         whole number of hours; a higher share stops the run.
+    history_windows : tuple of HistoryWindow, default ()
+        Optional extra training history before the dev snapshot, in
+        ascending, non-overlapping service-day windows that end before the
+        first fold. Used only when a run asks for it (``evaluate.py
+        --history extended``, H2).
     """
 
     study: str
@@ -141,6 +190,7 @@ class StudyConfig:
     max_final_report_age_minutes: float = 10.0
     calendar_clock: str = "timetable"
     max_clock_mismatch_share: float = 0.05
+    history_windows: tuple[HistoryWindow, ...] = ()
 
     def __post_init__(self) -> None:
         """Validate split ordering so no fold can reach the locked test."""
@@ -155,6 +205,15 @@ class StudyConfig:
             raise ValueError("The locked test must start after dev_end plus embargo.")
         if self.test_end < self.test_start:
             raise ValueError("test_end must not precede test_start.")
+        previous_end = None
+        for window in self.history_windows:
+            if window.last_day < window.first_day:
+                raise ValueError("A history window must not end before it starts.")
+            if previous_end is not None and window.first_day <= previous_end:
+                raise ValueError("History windows must ascend without overlap.")
+            previous_end = window.last_day
+        if previous_end is not None and previous_end >= self.fold_starts[0]:
+            raise ValueError("History windows must end before the first fold.")
 
     @classmethod
     def from_json(cls, path: str | Path) -> StudyConfig:
@@ -175,6 +234,9 @@ class StudyConfig:
             raw[key] = date.fromisoformat(raw[key])
         for key in ("fold_starts", "holidays"):
             raw[key] = tuple(date.fromisoformat(value) for value in raw[key])
+        raw["history_windows"] = tuple(
+            HistoryWindow.from_dict(window) for window in raw.get("history_windows", ())
+        )
         return cls(**raw)
 
     def to_dict(self) -> dict[str, Any]:
@@ -1604,6 +1666,72 @@ def check_test_access(
         )
 
 
+@dataclass(frozen=True)
+class HistoryLinks:
+    """Training links prepared from one history window.
+
+    Attributes
+    ----------
+    window : HistoryWindow
+        The window they came from.
+    links : pandas.DataFrame
+        Links whose service day falls in the window, as in
+        :attr:`OriginVisits.links`.
+    clock : pandas.DataFrame
+        Timetable-offset summary of the window's journeys.
+    audit : pandas.DataFrame
+        Exclusion counts, with stages prefixed by the window's dataset ID.
+    """
+
+    window: HistoryWindow
+    links: pd.DataFrame
+    clock: pd.DataFrame
+    audit: pd.DataFrame
+
+
+def prepare_history_links(
+    trip_updates: pd.DataFrame, config: StudyConfig, window: HistoryWindow
+) -> HistoryLinks:
+    """Prepare one history window with the study's rules and keep its links.
+
+    Parameters
+    ----------
+    trip_updates : pandas.DataFrame
+        Realtime trip updates covering the window's padded archive bounds.
+    config : StudyConfig
+        Study configuration (route, direction, clocks, stale rule).
+    window : HistoryWindow
+        Service days to keep.
+
+    Returns
+    -------
+    HistoryLinks
+        Links of journeys whose service day is in the window, plus the
+        window's clock summary and audit.
+    """
+    prepared = prepare_origin_visits(
+        trip_updates,
+        route_id=config.route_id,
+        direction_id=config.direction_id,
+        timezone=config.timezone,
+        service_day_start_hour=config.service_day_start_hour,
+        max_final_report_age_minutes=config.max_final_report_age_minutes,
+        calendar_clock=config.calendar_clock,
+    )
+    first, last = pd.Timestamp(window.first_day), pd.Timestamp(window.last_day)
+    links = prepared.links.loc[prepared.links["service_day"].between(first, last)]
+    visits = prepared.visits.loc[prepared.visits["service_day"].between(first, last)]
+    audit = prepared.audit.assign(
+        stage=window.dataset_id + ": " + prepared.audit["stage"].astype(str)
+    )
+    return HistoryLinks(
+        window=window,
+        links=links.reset_index(drop=True),
+        clock=timetable_offset_summary(visits),
+        audit=audit,
+    )
+
+
 def run_study(
     config: StudyConfig,
     trip_updates: pd.DataFrame,
@@ -1615,6 +1743,7 @@ def run_study(
     model_factory: Callable[[str, str], TraversalModel] = make_traversal_model,
     anchor: str = FEED_ANCHOR,
     dwell: str = DEFAULT_DWELL,
+    history: Sequence[HistoryLinks] = (),
 ) -> StudyRun:
     """Run the development folds or the locked test for one candidate.
 
@@ -1638,6 +1767,12 @@ def run_study(
         Chain anchor for B2, B3 and the candidate (see :func:`evaluate_block`).
     dwell : str, default 'stop_median'
         Dwell model for the chained methods (see :func:`evaluate_block`).
+    history : sequence of HistoryLinks, default ()
+        Extra training links from earlier windows (H2). They join the
+        training pool of every method and fold (still subject to each fold's
+        cutoff) and are never scored. They must end before the main data's
+        first service day and share no journeys with it; their clock summaries
+        pass the same mismatch check.
 
     Returns
     -------
@@ -1665,6 +1800,8 @@ def run_study(
         calendar_clock=config.calendar_clock,
     )
     clock = timetable_offset_summary(prepared.visits)
+    if history:
+        clock = pd.concat([*(h.clock for h in history), clock], ignore_index=True)
     high = clock.loc[clock["share_mismatch"].gt(config.max_clock_mismatch_share)]
     if not high.empty:
         raise ValueError(
@@ -1690,6 +1827,25 @@ def run_study(
         blocks = [
             ("test", config.test_start, (config.test_end - config.test_start).days + 1)
         ]
+    history_rows = 0
+    if history:
+        extra = pd.concat([h.links for h in history], ignore_index=True)
+        history_rows = len(extra)
+        # History is training-only: it ends before the main data and the first
+        # fold, and shares no journey with the main data.
+        assert extra["service_day"].max() < prepared.links["service_day"].min()
+        assert extra["service_day"].max() < pd.Timestamp(config.fold_starts[0])
+        assert not set(extra["trip_instance_key"]).intersection(
+            prepared.links["trip_instance_key"]
+        )
+        prepared = OriginVisits(
+            visits=prepared.visits,
+            links=pd.concat([extra, prepared.links], ignore_index=True),
+            audit=pd.concat(
+                [*(h.audit for h in history), prepared.audit], ignore_index=True
+            ),
+            data_end=prepared.data_end,
+        )
     blocks_out = [
         evaluate_block(
             prepared,
@@ -1725,6 +1881,8 @@ def run_study(
             for label, start, days in blocks
         ],
         "data_end_utc": str(prepared.data_end),
+        "history_windows": [h.window.dataset_id for h in history],
+        "history_links": history_rows,
     }
     return StudyRun(predictions, metrics, prepared.audit, info, traversals)
 

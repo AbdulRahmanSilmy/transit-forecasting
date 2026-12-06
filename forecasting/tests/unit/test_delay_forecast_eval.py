@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 import numpy as np
@@ -11,6 +12,7 @@ from forecasting.delay_forecast_eval import (
     B1,
     B2,
     B3,
+    HistoryWindow,
     StopDwellMedian,
     StudyConfig,
     chain_delay_forecast,
@@ -21,6 +23,7 @@ from forecasting.delay_forecast_eval import (
     first_stop_departures,
     fold_cutoff,
     log_row,
+    prepare_history_links,
     prepare_origin_visits,
     run_study,
     score_predictions,
@@ -800,3 +803,131 @@ def test_run_study_records_dwell_and_log_row_names_it():
     )
     assert default.info["dwell"] == "stop_median"
     assert "dwell" not in log_row(default, run_id="r", git_hash="abc")
+
+
+def _window(first, last, dataset_id="hist"):
+    return HistoryWindow(
+        dataset_id=dataset_id,
+        archive_start=f"{first} 00:00:00",
+        archive_end=f"{last} 23:59:59",
+        first_day=date.fromisoformat(first),
+        last_day=date.fromisoformat(last),
+    )
+
+
+def test_config_reads_and_validates_history_windows(tmp_path):
+    raw = _config().to_dict()
+    assert raw["history_windows"] == []
+    raw["history_windows"] = [
+        {
+            "dataset_id": "h1",
+            "archive_start": "2026-09-19 00:00:00",
+            "archive_end": "2026-09-26 00:00:00",
+            "first_day": "2026-09-20",
+            "last_day": "2026-09-24",
+        }
+    ]
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(raw))
+    config = StudyConfig.from_json(path)
+    assert config.history_windows == (
+        HistoryWindow(
+            dataset_id="h1",
+            archive_start="2026-09-19 00:00:00",
+            archive_end="2026-09-26 00:00:00",
+            first_day=date(2026, 9, 20),
+            last_day=date(2026, 9, 24),
+        ),
+    )
+    assert StudyConfig.from_json(path).to_dict()["history_windows"][0]["last_day"] == (
+        "2026-09-24"
+    )
+    with pytest.raises(ValueError, match="before the first fold"):
+        _config(history_windows=(_window("2026-10-01", "2026-10-07"),))
+    with pytest.raises(ValueError, match="without overlap"):
+        _config(
+            history_windows=(
+                _window("2026-09-01", "2026-09-10"),
+                _window("2026-09-10", "2026-09-20"),
+            )
+        )
+    with pytest.raises(ValueError, match="end before it starts"):
+        _config(history_windows=(_window("2026-09-10", "2026-09-01"),))
+
+
+def test_history_links_keep_only_the_window_service_days():
+    config = _config()
+    window = _window("2026-09-21", "2026-09-23")
+    history = prepare_history_links(
+        _updates(days=5, start="2026-09-20"), config, window
+    )
+    days = set(history.links["service_day"])
+    assert days == {pd.Timestamp(f"2026-09-{d}") for d in (21, 22, 23)}
+    assert history.links["traversal_seconds"].notna().all()
+    assert history.audit["stage"].str.startswith("hist: ").all()
+    assert len(history.clock)
+
+
+def test_history_trains_every_fold_but_is_never_scored():
+    config = _config()
+    updates = _updates(days=14)
+    history = prepare_history_links(
+        _updates(days=5, start="2026-09-20"),
+        config,
+        _window("2026-09-20", "2026-09-24"),
+    )
+    seen = []
+
+    class Recorder(SegmentMedianTraversal):
+        def fit(self, links):
+            seen.append(links)
+            return super().fit(links)
+
+    factory = lambda name, tz: Recorder()  # noqa: E731
+    base = run_study(
+        config,
+        updates,
+        model_name="calendar_median",
+        split="dev",
+        model_factory=factory,
+    )
+    base_min = min(links["service_day"].min() for links in seen)
+    seen.clear()
+    run = run_study(
+        config,
+        updates,
+        model_name="calendar_median",
+        split="dev",
+        model_factory=factory,
+        history=[history],
+    )
+    assert base_min == pd.Timestamp("2026-10-01")
+    assert all(
+        links["service_day"].min() == pd.Timestamp("2026-09-20") for links in seen
+    )
+    assert run.info["history_links"] == len(history.links) > 0
+    assert run.info["history_windows"] == ["hist"]
+    key = ["trip_instance_key", "stop_sequence"]
+    pd.testing.assert_frame_equal(
+        run.predictions[key + ["truth_delay_seconds", f"pred_{B0}"]],
+        base.predictions[key + ["truth_delay_seconds", f"pred_{B0}"]],
+    )
+    assert run.predictions["service_day"].min() >= pd.Timestamp("2026-10-07")
+    assert run.audit["stage"].str.startswith("hist: ").any()
+
+
+def test_history_overlapping_the_main_data_is_refused():
+    config = _config()
+    history = prepare_history_links(
+        _updates(days=3, start="2026-10-01"),
+        config,
+        _window("2026-10-01", "2026-10-02"),
+    )
+    with pytest.raises(AssertionError):
+        run_study(
+            config,
+            _updates(days=14),
+            model_name="calendar_median",
+            split="dev",
+            history=[history],
+        )

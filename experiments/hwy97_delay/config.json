@@ -33,5 +33,35 @@
   "min_relative_improvement": 0.05,
   "max_final_report_age_minutes": 10,
   "calendar_clock": "timetable",
-  "max_clock_mismatch_share": 0.05
+  "max_clock_mismatch_share": 0.05,
+  "history_windows": [
+    {
+      "dataset_id": "hwy97_delay_history_2026-06",
+      "archive_start": "2026-06-10 00:00:00",
+      "archive_end": "2026-07-02 00:00:00",
+      "first_day": "2026-06-11",
+      "last_day": "2026-06-30"
+    },
+    {
+      "dataset_id": "hwy97_delay_history_2026-07",
+      "archive_start": "2026-06-30 00:00:00",
+      "archive_end": "2026-08-02 00:00:00",
+      "first_day": "2026-07-01",
+      "last_day": "2026-07-31"
+    },
+    {
+      "dataset_id": "hwy97_delay_history_2026-08",
+      "archive_start": "2026-07-31 00:00:00",
+      "archive_end": "2026-09-02 00:00:00",
+      "first_day": "2026-08-01",
+      "last_day": "2026-08-31"
+    },
+    {
+      "dataset_id": "hwy97_delay_history_2026-09",
+      "archive_start": "2026-08-31 00:00:00",
+      "archive_end": "2026-09-11 22:14:34",
+      "first_day": "2026-09-01",
+      "last_day": "2026-09-10"
+    }
+  ]
 }
