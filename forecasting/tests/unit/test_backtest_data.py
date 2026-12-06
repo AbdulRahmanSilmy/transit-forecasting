@@ -437,6 +437,9 @@ def test_get_dataset_r2_loads_both_tables_and_saves_snapshot(
     }
     load = Mock(side_effect=lambda table, **_: frames[table])
     monkeypatch.setattr(backtest_data, "load_archive_updates", load)
+    info = {"content_hash": "abc", "feed_version": "v"}
+    as_of = Mock(return_value=(tmp_path / "archived", info))
+    monkeypatch.setattr(backtest_data, "get_static_gtfs_as_of", as_of)
 
     result = get_backtest_dataset(
         tmp_path,
@@ -460,15 +463,86 @@ def test_get_dataset_r2_loads_both_tables_and_saves_snapshot(
         call("vehicle_updates", **expected),
         call("trip_updates", **expected),
     ]
+    as_of.assert_called_once_with(
+        "2026-09-01", tmp_path / "static_gtfs_cache", env_file=tmp_path / ".env"
+    )
+    static.assert_not_called()
     save.assert_called_once_with(
         tmp_path / "backtests",
         frames["vehicle_updates"],
         frames["trip_updates"],
-        static.return_value,
+        tmp_path / "archived",
         dataset_id="r2-snapshot",
         source="r2",
+        static_gtfs_info={"selection": "archived_as_of_start", **info},
     )
     assert result.trip_updates is frames["trip_updates"]
+
+
+@pytest.fixture
+def r2_window(monkeypatch):
+    monkeypatch.setattr(
+        backtest_data,
+        "load_archive_updates",
+        Mock(return_value=pd.DataFrame({"id": [1]})),
+    )
+    return {"source": "r2", "archive_start": "2026-06-01", "archive_end": "2026-06-02"}
+
+
+def test_get_dataset_r2_auto_falls_back_to_current_static_with_warning(
+    tmp_path: Path, monkeypatch, dataset_downloads, r2_window
+) -> None:
+    _, static, save = dataset_downloads
+    static.return_value = tmp_path / "static_gtfs_cache" / "zipsha"
+    monkeypatch.setattr(
+        backtest_data,
+        "get_static_gtfs_as_of",
+        Mock(side_effect=LookupError("No static GTFS was archived by 2026-06-01.")),
+    )
+
+    with pytest.warns(UserWarning, match="today's static GTFS"):
+        get_backtest_dataset(tmp_path, **r2_window)
+
+    static.assert_called_once_with(tmp_path / "static_gtfs_cache")
+    info = save.call_args.kwargs["static_gtfs_info"]
+    assert info["selection"] == "current"
+    assert info["reason"] == "window_predates_archive"
+    assert info["zip_sha256"] == "zipsha"
+
+
+def test_get_dataset_r2_archived_mode_raises_before_the_archive(
+    tmp_path: Path, monkeypatch, dataset_downloads, r2_window
+) -> None:
+    monkeypatch.setattr(
+        backtest_data,
+        "get_static_gtfs_as_of",
+        Mock(side_effect=LookupError("No static GTFS was archived")),
+    )
+
+    with pytest.raises(LookupError):
+        get_backtest_dataset(tmp_path, static_gtfs="archived", **r2_window)
+
+    dataset_downloads[1].assert_not_called()
+    dataset_downloads[2].assert_not_called()
+
+
+def test_get_dataset_r2_current_mode_skips_the_archive(
+    tmp_path: Path, monkeypatch, dataset_downloads, r2_window
+) -> None:
+    as_of = Mock(side_effect=AssertionError("archive not used"))
+    monkeypatch.setattr(backtest_data, "get_static_gtfs_as_of", as_of)
+
+    get_backtest_dataset(tmp_path, static_gtfs="current", **r2_window)
+
+    info = dataset_downloads[2].call_args.kwargs["static_gtfs_info"]
+    assert (info["selection"], info["reason"]) == ("current", "requested")
+
+
+def test_get_dataset_r2_rejects_unknown_static_mode(
+    tmp_path: Path, dataset_downloads, r2_window
+) -> None:
+    with pytest.raises(ValueError, match="static_gtfs"):
+        get_backtest_dataset(tmp_path, static_gtfs="latest", **r2_window)
 
 
 def test_get_dataset_r2_replays_existing_snapshot_without_archive_access(

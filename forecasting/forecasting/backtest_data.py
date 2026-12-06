@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,7 @@ from .backtest_cache import (
 )
 from .r2_archive import load_archive_updates
 from .static_gtfs import download_static_gtfs
+from .static_gtfs_archive import get_static_gtfs_as_of
 from .trip_start_recovery import (
     TRIP_UPDATE_COLUMNS,
     VEHICLE_UPDATE_COLUMNS,
@@ -170,6 +172,59 @@ def _as_utc(value: str | pd.Timestamp) -> pd.Timestamp:
     return timestamp.tz_convert("UTC")
 
 
+def _select_static_gtfs(
+    cache_dir: Path,
+    mode: str,
+    as_of: str | pd.Timestamp,
+    env_file: str | Path | None,
+) -> tuple[Path, dict[str, Any]]:
+    """Return the static GTFS directory for an R2 snapshot and its provenance.
+
+    Parameters
+    ----------
+    cache_dir : pathlib.Path
+        ``data/static_gtfs_cache``.
+    mode : {'auto', 'archived', 'current'}
+        See ``static_gtfs`` in :func:`get_backtest_dataset`.
+    as_of : str or pandas.Timestamp
+        Window start; naive values are UTC.
+    env_file : str or pathlib.Path or None
+        Settings file holding the ``R2_*`` credentials.
+
+    Returns
+    -------
+    tuple[pathlib.Path, dict]
+        Static GTFS directory and the ``metadata.json`` ``static_gtfs`` entry.
+
+    Raises
+    ------
+    LookupError
+        In ``'archived'`` mode, if the window starts before the archive.
+    """
+    if mode != "current":
+        try:
+            directory, info = get_static_gtfs_as_of(as_of, cache_dir, env_file=env_file)
+        except LookupError as error:
+            if mode == "archived":
+                raise
+            warnings.warn(
+                f"{error} Using today's static GTFS instead; pass "
+                "static_gtfs='current' to choose this explicitly.",
+                UserWarning,
+                stacklevel=3,
+            )
+        else:
+            return directory, {"selection": "archived_as_of_start", **info}
+    directory = download_static_gtfs(cache_dir)
+    reason = "requested" if mode == "current" else "window_predates_archive"
+    return directory, {
+        "selection": "current",
+        "reason": reason,
+        "zip_sha256": directory.name,
+        "downloaded_at": pd.Timestamp.now(tz="UTC").isoformat(),
+    }
+
+
 def get_backtest_dataset(
     data_dir: str | Path,
     *,
@@ -185,6 +240,7 @@ def get_backtest_dataset(
     route_id: str | None = None,
     direction_id: int | None = None,
     recover_trip_starts: bool = True,
+    static_gtfs: Literal["auto", "archived", "current"] = "auto",
 ) -> BacktestDataset:
     """Load a saved backtest or build and cache a new snapshot.
 
@@ -194,8 +250,8 @@ def get_backtest_dataset(
         Data root containing ``backtests/`` and ``static_gtfs_cache/``.
     source : {'cache', 'r2', 'download'}, optional
         Defaults to offline replay. ``'r2'`` reads the realtime window from
-        the Cloudflare R2 Parquet archive and downloads current static GTFS,
-        then publishes a self-contained snapshot; if ``dataset_id`` is already
+        the Cloudflare R2 Parquet archive and the static GTFS chosen by
+        ``static_gtfs``, then publishes a self-contained snapshot; if ``dataset_id`` is already
         saved, that snapshot is replayed instead, without network access.
         ``'download'`` queries the Raspberry Pi MySQL database, which keeps
         only recent days once older days are archived.
@@ -242,6 +298,17 @@ def get_backtest_dataset(
         column; a table without the columns recovery needs (for example from
         a custom query) is returned as loaded. Saved snapshots always keep the
         descriptors as stored.
+    static_gtfs : {'auto', 'archived', 'current'}, default 'auto'
+        Static GTFS for a new R2 snapshot. ``'archived'`` uses the version
+        archived in R2 that was live at ``archive_start`` (see
+        :func:`~forecasting.static_gtfs_archive.get_static_gtfs_as_of`) and
+        raises ``LookupError`` if the window starts before the archive
+        (2026-09-10). ``'current'`` downloads today's feed, the behaviour
+        before the archive existed. ``'auto'`` is ``'archived'`` when possible
+        and otherwise ``'current'`` with a ``UserWarning``. The choice is
+        recorded in ``metadata.json`` under ``static_gtfs``. Download mode
+        always uses today's feed, which matches its recent window. Ignored
+        when a saved snapshot is replayed.
 
     Returns
     -------
@@ -307,9 +374,13 @@ def get_backtest_dataset(
             "direction_id": direction_id,
             "env_file": env_file,
         }
+        if static_gtfs not in ("auto", "archived", "current"):
+            raise ValueError("Choose static_gtfs: 'auto', 'archived', or 'current'.")
         vehicle_updates = load_archive_updates("vehicle_updates", **filters)
         trip_updates = load_archive_updates("trip_updates", **filters)
-        static_data_dir = download_static_gtfs(data_root / "static_gtfs_cache")
+        static_data_dir, static_info = _select_static_gtfs(
+            data_root / "static_gtfs_cache", static_gtfs, archive_start, env_file
+        )
         directory = save_backtest_dataset(
             cache_dir,
             vehicle_updates,
@@ -317,6 +388,7 @@ def get_backtest_dataset(
             static_data_dir,
             dataset_id=dataset_id,
             source="r2",
+            static_gtfs_info=static_info,
         )
     elif source == "download":
         if dataset_id is not None:
