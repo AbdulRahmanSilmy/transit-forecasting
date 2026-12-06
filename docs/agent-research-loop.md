@@ -54,7 +54,7 @@ Steps 4–6 are fixed infrastructure the agent uses but doesn't change. Steps 1,
 | Run store (metrics, figures, predictions) | local MLflow in `data/mlflow/` (see the [README](../README.md#viewing-experiment-results-mlflow)) |
 | Agent rules | `AGENTS.md`, Research Loop section |
 | One iteration, step by step | the `research-loop` skill (`/research-loop` in Claude Code) |
-| Work queue and priority | GitHub project [Hwy 97 delay forecasting](https://github.com/users/AbdulRahmanSilmy/projects/3), issues labelled `study:<study>` |
+| Work queue and priority | GitHub project [Hwy 97 recurring traffic patterns (no real-time adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/3), issues labelled `study:<study>` |
 
 Tickets move `Todo` → `In Progress` → `Review` (the agent is finished) → `Done`. Only the owner moves a ticket to `Done`, after reviewing it.
 

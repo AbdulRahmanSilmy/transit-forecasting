@@ -91,7 +91,7 @@ The anchor-free score (see Metrics) is **secondary**: it never replaces this cri
 
 ## Backlog (agent proposes, owner prioritises)
 
-**Priority lives on the GitHub project [Hwy 97 delay forecasting](https://github.com/users/AbdulRahmanSilmy/projects/3)** (`Priority` field, P1 first, then board order), not in this table. Rows here are in ID order. Open items are tracked as GitHub issues: H6 #14, H7 #15, H2 #16, H4 #17, H3 #18, H5 #19, H8 #25, H10 #43, H11 #46. Locked test: #20. Data-truth work: #12 (position-based arrivals), #21 (untracked journeys).
+**Priority lives on the GitHub project [Hwy 97 recurring traffic patterns (no real-time adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/3)** (`Priority` field, P1 first, then board order), not in this table. Rows here are in ID order. Open items are tracked as GitHub issues: H6 #14, H7 #15, H2 #16, H4 #17, H3 #18, H5 #19, H8 #25, H10 #43, H11 #46. Locked test: #20. Data-truth work: #12 (position-based arrivals), #21 (untracked journeys).
 
 | ID | Hypothesis | Cheapest test | Status |
 |---|---|---|---|
