@@ -31,6 +31,7 @@ Links: issue numbers open the GitHub issue, whose **Experiment runs** section li
 | E018 | 2026-11-28 | [28cce0c](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/28cce0c) | H7 ([#15](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/15)) | dev: harmonic_residual_hour_centred + stop_hold dwell ([3dc3f1210cfd4c98a2a2e5a84e697027](http://127.0.0.1:5000/#/experiments/1/runs/3dc3f1210cfd4c98a2a2e5a84e697027)) | 121.4 (B0 162.8; anchor-free 104.2) | -41.5 [-46.7, -36.3] (-25.5%) | -3.0 vs B3_calendar_median | keep; vs E017 −9.8 [−11.9, −7.5] scored, −8.1 [−9.6, −6.5] anchor-free; B3 gains as much. Owner adopted `stop_hold` as the study's dwell rule (2026-11-28); new reference baseline |
 | E019 | 2026-11-28 | [275ddcc](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/275ddcc) | H10 ([#43](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/43)) | dev: harmonic_daily12 ([0ef31a40c53843df8f937b82d21f1604](http://127.0.0.1:5000/#/experiments/1/runs/0ef31a40c53843df8f937b82d21f1604)) | 131.8 (B0 162.8; anchor-free 114.4) | -31.0 [-37.6, -24.8] (-19.1%) | -2.4 vs B3_calendar_median | discard; vs E017 +0.7 [−0.6, +1.9] scored, +2.1 [+0.7, +3.4] anchor-free |
 | E020 | 2026-11-28 | [275ddcc](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/275ddcc) | H10 ([#43](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/43)) | dev: harmonic_hour_effect ([02b0b5992a18431c804872ae5c96b74f](http://127.0.0.1:5000/#/experiments/1/runs/02b0b5992a18431c804872ae5c96b74f)) | 130.4 (B0 162.8; anchor-free 113.1) | -32.4 [-38.9, -26.1] (-19.9%) | -3.8 vs B3_calendar_median | discard vs E017 (anchor-free +0.8 [+0.05, +1.5]); scored −0.7 [−1.3, −0.1], evening loss mostly gone |
+| E021 | 2026-12-06 | [fb08dbd](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/fb08dbd) | H2 ([#16](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/16)) | dev: harmonic_residual_hour_centred + stop_hold dwell, history from 2026-06-11 ([64ebbe3a896646a0b0209a095fe0e0a7](http://127.0.0.1:5000/#/experiments/1/runs/64ebbe3a896646a0b0209a095fe0e0a7)) | 122.8 (B0 162.8; anchor-free 107.5) | -40.0 [-44.7, -35.3] (-24.6%) | +2.0 vs B3_calendar_median | refuted; B3 gains with history (−4.5 anchor-free) and now beats the candidate (+2.5 [+0.6, +4.8] anchor-free); keep `--history none` |
 
 ## Entries
 
@@ -529,11 +530,9 @@ Links: issue numbers open the GitHub issue, whose **Experiment runs** section li
   - **The timetable changed on 2026-09-08** (weekday direction-0 trips 55 → 70), so all the history is **summer service**.
   - History adds 54,642 links (53,410 train-included) over 4,350 journeys: Jun 10,840, Jul 19,114, Aug 18,049, Sep 1–10 6,639. The same 13 segments, and ≤ 0.9% clock mismatches per month.
   - Summer links are 80% of dev1's training links and 57% of dev6's.
-- Exploration: [c3f7246b752944c4b9943652092d270b](http://127.0.0.1:5000/#/experiments/1/runs/c3f7246b752944c4b9943652092d270b) (3 figures plus 2 corrected v2s; training links only, dev window plus history).
+- Exploration: [c3f7246b752944c4b9943652092d270b](http://127.0.0.1:5000/#/experiments/1/runs/c3f7246b752944c4b9943652092d270b) (5 figures plus 3 corrected v2s; training links of the dev window plus history, then two plots after scoring).
 
   1. **Summer is not one regime.** Route-level weekly traversal at the PM peak is 64–73 min in late June–July vs 51–54 min in October. From August it falls to the fall level or below. Midday is 54–59 min (Jun–Jul) and 48–52 (Aug) vs 47–49 in the fall. AM and evening move little.
-
-     ![Weekly route traversal by period, Jun–Nov](figures/E021/02_weekly_route_traversal_by_period_v2.png)
 
   2. **The two fall periods agree hour by hour; summer doesn't.** Route-level midday (10–14 h) is 5–9 min slower in summer. July's 16 h peak is 68 min vs 56. August has no 8 h or 16 h school peak.
 
@@ -548,6 +547,39 @@ Links: issue numbers open the GitHub issue, whose **Experiment runs** section li
   - **Anchor-free delay MAE gets worse**: candidate 108–125 s (+4 to +20 s), bias turning positive (+5 to +30 s). Most of the loss is at midday and in dev1–dev2 (largest summer share); dev6 and the evening change least.
   - **Scored MAE changes less, either way** (−5 to +10 s). The scored chain runs about 64 s early, so slower traversals partly cancel that bias.
   - **The comparative results stay intact.** B3 shifts the same way, so candidate vs B3 stays within ±3 s of E018 (−3.0 s scored, −5.3 s anchor-free). Candidate vs B0 shrinks by up to 10 s but its CI stays below 0.
+- Git: [fb08dbd](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/fb08dbd) (clean)   MLflow run: [64ebbe3a896646a0b0209a095fe0e0a7](http://127.0.0.1:5000/#/experiments/1/runs/64ebbe3a896646a0b0209a095fe0e0a7)
+- Results (dev, the same 29,292 visits as E018; 39 service days; 0 unscorable for every method; 54,642 history links added):
+  - **Delay MAE:** B0 162.8 s, B2 187.4 (E018 188.8), **B3 120.8** (124.4), **candidate 122.8** (121.4; bias −59.4, was −63.8), shuffled control 187.8.
+  - **vs B0:** −40.0 s [−44.7, −35.3], −24.6%, win rate 0.67 (E018: −41.5 [−46.7, −36.3]). **vs B3: +2.0 s [+0.7, +3.5]** (E018: −3.0 [−6.4, −0.0]). The development criterion fails on "beats B3".
+  - **Each method vs itself in E018** (paired, same rows): candidate scored +1.5 s [−0.9, +3.8], anchor-free **+3.3 s [+1.2, +5.2]**; B3 scored −3.6 s [−7.9, +0.4], anchor-free **−4.5 s [−9.1, −0.7]**.
+  - **By fold (candidate / B3):** dev1 142.3 / 140.4, dev2 124.2 / 122.1, dev3 116.9 / 110.4, dev4 113.2 / 112.6, dev5 134.0 / 133.4, dev6 109.7 / 108.6. **B3 wins all 6 folds** (E018: the candidate won all 6). Candidate vs E018 by fold: +3.0, −3.3, +3.1, +2.4, −1.2, +5.2 s.
+  - **By stop (vs E018):** the candidate loses at stops 4–9 (anchor-free +16, +14, +11, +8 s at stops 6–9) and gains a little at 10–12. B3 gains 5–11 s at stops 9–14 on both scores.
+  - **By period (candidate / B3):** am_peak 124.4 / 114.5 (E018 candidate 112.4), midday 130.9 / 129.5 (137.6), pm_peak 156.0 / 162.9 (152.0), evening 101.3 / 96.7 (97.6), early 82.1 / 81.6 (76.7). **By hour, candidate vs E018 (scored):** 08 h +24.6 s, 09 h +14.8 (bias −80 → −132 s at 08 h; August had no 8 h school peak); 11–13 h −11 to −18 (the midday chain ran early, and slower summer traversals cancel some of that).
+  - **Anchor-free:** candidate 107.5 s (bias −13.1), B3 105.0 (−7.5); candidate vs B3 **+2.5 s [+0.6, +4.8]** (E018: −5.3 [−9.0, −2.0]).
+  - **Traversal:** candidate MAE 36.2 s (bias +4.0; E018 33.2, −1.0), B3 35.9 (+5.3; E018 34.7, +0.9). Segment 6 (link to stop 6) is worst: candidate 89.2 s, B3 84.9. **Dwell model:** MAE 18.3 s, bias −8.8 (E018: 16.0, −2.6). The summer timetable's different scheduled times shift the learned recovery offsets, for every chained method.
+
+  ![Summer − fall by link: traversal and scheduled run time](figures/E021/06_summer_minus_fall_by_link.png)
+
+  ![Δ delay MAE vs E018 by stop, candidate and B3](figures/E021/08_result_delta_vs_e018_by_stop_v2.png)
+
+- Sanity checks: leakage assertions passed (including the new history assertions); identical rows across methods (0 unscorable); shuffled control passed (187.8 s vs B2 187.4, threshold 185.5). The default `--history none` reproduced E018 exactly before this run.
+- Interpretation: **the headline prediction failed.**
+  - Held: rows identical; control passes; traversal MAE 36.2 s (34.5–37) with bias +4.0 (+3 to +10); scored change +1.5 s (−5 to +10); anchor-free worse for the candidate.
+  - Wrong:
+    - **Candidate vs B3 flipped:** predicted within ±3 s of E018, observed +5.0 s scored and +7.8 s anchor-free relative to E018's margins.
+    - The candidate's anchor-free loss was smaller than predicted (+3.3 s vs +4 to +20), and its bias stayed negative (−13.1 s, predicted +5 to +30).
+    - The loss isn't concentrated in the early folds: dev6 is the worst (+5.2 s scored), and dev2 improved.
+  - **Why the two methods diverge.** Summer differs from the fall in three ways:
+    - a slower midday level;
+    - no school peaks in August;
+    - segment-specific slowdowns on links 3, 6 and 7, plus a timetable that moved 60 s of run time between links.
+
+    B3's per-cell medians (segment × weekday × hour) gain far more support. It needs ≥ 5 links per cell, which a 2.5-week fall history can't give, and the median resists the summer shift. The candidate's smooth harmonic curve, and its centred hour correction, are fitted to all history equally, so they average the two regimes. At 08 h, for example, the fall's school peak is diluted by August.
+- Verdict: **H2 refuted as stated.** Pooling all history equally doesn't help the candidate (anchor-free +3.3 s), and **the study's comparative result does not stay intact:** with summer history, B3 beats the candidate on both scores (+2.0 s [+0.7, +3.5] scored, +2.5 s [+0.6, +4.8] anchor-free) and in every fold. **Keep `--history none` as the study default**; the candidate's edge over B3 depends on training only on the current timetable/season.
+- Next:
+  1. Proposed **H13**: recency- or season-weighted history (e.g. weights decaying with age, or down-weighting the other timetable). The candidate keeps the fall's shape while B3-style cells still get support. Compare with both E018 and E021.
+  2. Report B3 with history (E021: 120.8 s scored, 105.0 s anchor-free) as a stronger baseline to beat.
+  3. The dwell model's recovery offsets shift with the timetable (bias −2.6 → −8.8 s), so dwell rules may need to be fitted on the current timetable only.
 
 <!-- Template for new entries:
 
