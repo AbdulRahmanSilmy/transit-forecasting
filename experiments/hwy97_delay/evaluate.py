@@ -29,9 +29,11 @@ sys.path.insert(0, str(REPO_ROOT / "forecasting"))
 from forecasting import get_backtest_dataset  # noqa: E402
 from forecasting.delay_forecast_display import make_run_figures  # noqa: E402
 from forecasting.delay_forecast_eval import (  # noqa: E402
+    HistoryLinks,
     StudyConfig,
     check_test_access,
     log_row,
+    prepare_history_links,
     run_study,
     write_run,
 )
@@ -72,6 +74,38 @@ def _load(config: StudyConfig, split: str) -> tuple[pd.DataFrame, dict[str, str]
     return pd.concat(frames, ignore_index=True), checksums
 
 
+def _load_history(config: StudyConfig) -> tuple[list[HistoryLinks], dict[str, str]]:
+    """Load and prepare the configured history windows one at a time (H2).
+
+    Each window is loaded from R2 (or its saved snapshot), prepared with the
+    study's rules and reduced to its training links before the next window is
+    loaded, so memory holds about one month of raw updates at a time.
+    """
+    history, checksums = [], {}
+    for window in config.history_windows:
+        dataset = get_backtest_dataset(
+            REPO_ROOT / "data",
+            source="r2",
+            dataset_id=window.dataset_id,
+            env_file=REPO_ROOT / ".env",
+            archive_start=window.archive_start,
+            archive_end=window.archive_end,
+            route_id=config.route_id,
+            direction_id=config.direction_id,
+        )
+        metadata = json.loads((dataset.directory / "metadata.json").read_text())
+        checksums[window.dataset_id] = metadata["files"]["trip_updates.pkl"]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            history.append(prepare_history_links(dataset.trip_updates, config, window))
+        print(
+            f"History {window.dataset_id}: {len(history[-1].links):,} links "
+            f"({window.first_day} to {window.last_day})"
+        )
+        del dataset
+    return history, checksums
+
+
 def main(argv: list[str] | None = None) -> None:
     """Parse arguments, run the harness, persist and print results.
 
@@ -96,6 +130,13 @@ def main(argv: list[str] | None = None) -> None:
         "study's rule since 2026-11-28, default) or 'stop_median' (per-stop "
         "training median, the rule for E001-E017).",
     )
+    parser.add_argument(
+        "--history",
+        choices=["none", "extended"],
+        default="none",
+        help="Training history: 'none' (the dev snapshot only, default) or "
+        "'extended' (also config.json's history_windows before it; H2).",
+    )
     parser.add_argument("--split", choices=["dev", "test"], default="dev")
     parser.add_argument("--i-have-owner-approval", action="store_true")
     parser.add_argument("--no-write", action="store_true", help="Skip saving outputs.")
@@ -112,7 +153,11 @@ def main(argv: list[str] | None = None) -> None:
     config = StudyConfig.from_json(STUDY_DIR / "config.json")
     if args.split == "test":
         check_test_access(config, approved=args.i_have_owner_approval)
+    history, history_checksums = (
+        _load_history(config) if args.history == "extended" else ([], {})
+    )
     trip_updates, checksums = _load(config, args.split)
+    checksums = {**history_checksums, **checksums}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         run = run_study(
@@ -123,6 +168,7 @@ def main(argv: list[str] | None = None) -> None:
             approved=args.i_have_owner_approval,
             anchor=args.anchor,
             dwell=args.dwell,
+            history=history,
         )
 
     git_hash = _git("rev-parse", "--short", "HEAD")
@@ -130,11 +176,14 @@ def main(argv: list[str] | None = None) -> None:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     anchor_tag = "" if args.anchor == "feed" else f"_anchor-{args.anchor}"
     dwell_tag = "" if args.dwell == "stop_median" else f"_dwell-{args.dwell}"
-    run_id = f"{stamp}_{args.model}{anchor_tag}{dwell_tag}_{args.split}"
+    history_tag = "" if args.history == "none" else f"_history-{args.history}"
+    run_id = f"{stamp}_{args.model}{anchor_tag}{dwell_tag}{history_tag}_{args.split}"
     metrics = run.metrics
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print(
-            f"\nRun {run_id}  anchor {args.anchor}  dwell {args.dwell}  git {git_hash}"
+            f"\nRun {run_id}  anchor {args.anchor}  dwell {args.dwell}  "
+            f"history {args.history} ({run.info['history_links']:,} extra links)  "
+            f"git {git_hash}"
             f"{' (DIRTY)' if dirty else ''}"
         )
         print(
@@ -230,6 +279,7 @@ def main(argv: list[str] | None = None) -> None:
                         "model": args.model,
                         "anchor": args.anchor,
                         "dwell": args.dwell,
+                        "history": args.history,
                         "split": args.split,
                         "config": config.to_dict(),
                     },
@@ -240,6 +290,7 @@ def main(argv: list[str] | None = None) -> None:
                         "model": args.model,
                         "anchor": args.anchor,
                         "dwell": args.dwell,
+                        "history": args.history,
                         "hypothesis": args.hypothesis,
                         "log_id": args.log_id,
                         "locked_test": str(args.split == "test"),

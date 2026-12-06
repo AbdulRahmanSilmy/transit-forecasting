@@ -518,6 +518,37 @@ Links: issue numbers open the GitHub issue, whose **Experiment runs** section li
   **Verdict: discard as a replacement for E017.** Anchor-free MAE decides propagation hypotheses, and E017 stays the best candidate on the `stop_median` chain (112.3 s). **H10 is not supported:** a sharper typical-trip shape is not enough. The part of E017's gain that E020 misses is the skew. On the `stop_median` chain, E020 is the best candidate on the scored metric (130.4 s; the only one there with a scored CI vs B3 below 0), which is worth recording for the owner's choice of final candidate.
 - Next: combine the two. E020 fixes the typical-trip shape without distorting the evening; E017's mean correction captures the skew but its centring on a skew-inflated segment mean pushes the other hours down. Proposed **H12**: E017's centred mean correction applied on top of E020 (`ResidualHourCorrection(HourEffectTraversal(harmonic), centred=True)`). The residual hour shape is then mostly skew, and the segment mean it is centred on is less inflated by the peak. No harness change needed.
 
+### E021: E018's candidate with summer training history (H2, #16)
+
+- Hypothesis: H2. More training history gives more stable recurring patterns: E018's candidate trained with service days from 2026-06-11 (vs 2026-09-11) lowers dev delay and traversal MAE, especially in the early folds where the fall history is short. The owner's question (2026-12-05) is whether **the study's results stay intact** with longer history: the candidate beats B0 and B3.
+- Harness change (owner request, 2026-12-05: "Perform H2"; the opt-in design and the 2026-06-11 start were approved explicitly): `evaluate.py --history extended` loads config.json's monthly `history_windows` (service days 2026-06-11 to 2026-09-10) one at a time. Each month is prepared with the study's rules (`prepare_history_links`), and its links join every fold's training pool. History is never scored; `run_study` asserts it ends before the dev data and the first fold and shares no journeys. **Before this run, the default `--history none` reproduced E018's predictions exactly (0.0 s difference for every method, 30,191 rows).**
+- Coverage audit (R2, before choosing the window):
+  - Jan–May 2026 is empty.
+  - June 5–10 has rows but no route tags; route-tagged data starts on 2026-06-11.
+  - Small gaps: June 25–27 (partial), Aug 3 and Aug 11 (partial).
+  - **The timetable changed on 2026-09-08** (weekday direction-0 trips 55 → 70), so all the history is **summer service**.
+  - History adds 54,642 links (53,410 train-included) over 4,350 journeys: Jun 10,840, Jul 19,114, Aug 18,049, Sep 1–10 6,639. The same 13 segments, and ≤ 0.9% clock mismatches per month.
+  - Summer links are 80% of dev1's training links and 57% of dev6's.
+- Exploration: [c3f7246b752944c4b9943652092d270b](http://127.0.0.1:5000/#/experiments/1/runs/c3f7246b752944c4b9943652092d270b) (3 figures plus 2 corrected v2s; training links only, dev window plus history).
+
+  1. **Summer is not one regime.** Route-level weekly traversal at the PM peak is 64–73 min in late June–July vs 51–54 min in October. From August it falls to the fall level or below. Midday is 54–59 min (Jun–Jul) and 48–52 (Aug) vs 47–49 in the fall. AM and evening move little.
+
+     ![Weekly route traversal by period, Jun–Nov](figures/E021/02_weekly_route_traversal_by_period_v2.png)
+
+  2. **The two fall periods agree hour by hour; summer doesn't.** Route-level midday (10–14 h) is 5–9 min slower in summer. July's 16 h peak is 68 min vs 56. August has no 8 h or 16 h school peak.
+
+     ![Weekday daily shape by season](figures/E021/04_weekday_daily_shape_by_season_v2.png)
+
+  3. **Holding is unchanged.** Early buses are held at stops 3, 6, 10 and 12 in both timetables (fall 95/83/86/96%, summer 92/83/83/99%), so `stop_hold` should learn the same floors.
+
+- Design (fixed before scoring): E018's candidate unchanged (`harmonic_residual_hour_centred`, `--dwell stop_hold`, feed anchor) with `--history extended`. All baselines get the same extra history. Single run, no tuning; compared with E018 on the same rows.
+- Prediction before running (reference E018: candidate 121.4 s scored, bias −63.8; 104.2 s anchor-free, bias −16.9; B3 124.4 / 109.5; traversal MAE 33.2 s, bias −1.0):
+  - Scored rows identical to E018 (29,292). The shuffled control passes.
+  - **H2 as stated is refuted:** pooled equally, summer makes midday and PM forecasts too slow for the fall. Traversal MAE 34.5–37 s; traversal bias shifts later, to +3 to +10 s.
+  - **Anchor-free delay MAE gets worse**: candidate 108–125 s (+4 to +20 s), bias turning positive (+5 to +30 s). Most of the loss is at midday and in dev1–dev2 (largest summer share); dev6 and the evening change least.
+  - **Scored MAE changes less, either way** (−5 to +10 s). The scored chain runs about 64 s early, so slower traversals partly cancel that bias.
+  - **The comparative results stay intact.** B3 shifts the same way, so candidate vs B3 stays within ±3 s of E018 (−3.0 s scored, −5.3 s anchor-free). Candidate vs B0 shrinks by up to 10 s but its CI stays below 0.
+
 <!-- Template for new entries:
 
 ### E0NN: <short title>

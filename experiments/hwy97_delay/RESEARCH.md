@@ -62,6 +62,7 @@ The anchor-free score (see Metrics) is **secondary**: it never replaces this cri
 - **Embargo:** 2026-11-10.
 - **Locked test:** service days from **2026-11-11** through **2026-11-24** (at least two full weeks). Agents never load, score or plot this period. It is unlocked **once**, by the owner, for the final candidate.
 - Service day = local date with a 03:00 cutover, `America/Vancouver`.
+- **Optional training history (H2, owner-approved 2026-12-05):** `evaluate.py --history extended` adds service days **2026-06-11 to 2026-09-10** as training-only links, loaded month by month (`history_windows` in config.json). Route-tagged data starts on 2026-06-11. That history is the **summer timetable**; the fall timetable starts on 2026-09-08. The default (`none`) is the dev snapshot only, as in E001–E018.
 
 ## Leakage guardrails (the harness asserts these)
 
@@ -75,6 +76,7 @@ The anchor-free score (see Metrics) is **secondary**: it never replaces this cri
 
 - [x] Dwell rule: **per-stop training median** (2026-11-19). Zero dwell may run only as a labelled ablation (H5).
 - [x] Dwell rule changed to **`stop_hold`** (2026-11-28, after E018, H7 #15): a learned per-stop hold floor and recovery offset applied to the chain's predicted arrival delay. It is the default for study runs (`evaluate.py --dwell`). E018 is the new reference: `harmonic_residual_hour_centred` 121.4 s scored, 104.2 s anchor-free; B3 124.4 / 109.5 s.
+- [x] Training history (2026-12-05, H2 #16): the owner approved an opt-in harness change, `--history extended` with history from 2026-06-11. The default stays the dev snapshot only, so earlier runs reproduce.
 - [x] Origin: **earliest publication per journey**.
 - [x] Scope: **direction 0 only**. Direction 1 is out of scope for this study.
 - [x] Minimum effect size: **5% relative MAE reduction** vs B0 (revisable before the test is unlocked).
