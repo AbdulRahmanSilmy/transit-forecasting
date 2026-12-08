@@ -92,12 +92,12 @@ docker compose exec archive python -m data_ingestion.retention drop-backup --yes
 The publisher re-exports the static GTFS about 05:50 UTC every day. Its `calendar_dates.txt` (there is no `calendar.txt`) only lists dates from the export date onward, so the trips planned for a past date can only be recovered from a copy taken on or before it. The nightly run therefore keeps every version in R2:
 
 ```
-static_gtfs/versions/content=<hash>/gtfs.zip      original zip, uploaded once per version
-static_gtfs/versions/content=<hash>/version.json  feed_info values and table list
+static_gtfs/versions/<hash>/gtfs.zip              original zip, uploaded once per version
+static_gtfs/versions/<hash>/version.json          feed_info values and table list
 static_gtfs/fetches/date=YYYY-MM-DD/HHMMSSZ.json  one record per fetch (UTC): hash, feed_version, Last-Modified
 ```
 
-`<hash>` is a SHA-256 over the tables' names and bytes, not the zip's: the publisher's zips differ byte for byte even when every table is the same. Each fetch is checked to be a zip with `stops`, `routes`, `trips`, `stop_times` and a calendar table, and an uploaded zip's stored size is checked against its length. To find the version live on a day, read that day's fetch record (or the latest before it).
+The version folder is the bare hash rather than `content=<hash>`: DuckDB reads `key=value` folders as an extra column, and a `content` column crashes `read_blob` and `read_text`. `<hash>` is a SHA-256 over the tables' names and bytes, not the zip's: the publisher's zips differ byte for byte even when every table is the same. Each fetch is checked to be a zip with `stops`, `routes`, `trips`, `stop_times` and a calendar table, and an uploaded zip's stored size is checked against its length. To find the version live on a day, read that day's fetch record (or the latest before it).
 
 ```bash
 cd data_ingestion

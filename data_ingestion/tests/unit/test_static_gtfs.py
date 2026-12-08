@@ -103,7 +103,7 @@ def test_keys_use_utc():
     assert static_gtfs.fetch_key(local) == (
         "static_gtfs/fetches/date=2026-12-06/063000Z.json"
     )
-    assert static_gtfs.version_key("abc") == "static_gtfs/versions/content=abc/gtfs.zip"
+    assert static_gtfs.version_key("abc") == "static_gtfs/versions/abc/gtfs.zip"
     with pytest.raises(ValueError):
         static_gtfs.fetch_key(datetime(2026, 12, 6))
 
