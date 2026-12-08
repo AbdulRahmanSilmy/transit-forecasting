@@ -1,14 +1,17 @@
 """Draw the two results figures in the repository README.
 
 Both compare BC Transit's published arrival-delay estimate, taken at several
-horizons before each actual arrival, with the study's day-ahead forecast, on
+horizons before each actual arrival, with the study's proposed model, on
 the scored development rows of one evaluation run:
 
 - ``docs/images/mae_by_forecast_horizon.png``: mean absolute error by horizon.
 - ``docs/images/predicted_vs_actual_by_horizon.png``: predicted vs actual
   delay, visit by visit, for each horizon and the forecast.
 
-The forecast comes from the run's ``predictions.csv.gz`` in MLflow. BC
+The proposed model's predictions come from the run's ``predictions.csv.gz``
+in MLflow. Each fold's model is trained on data ending at its cutoff
+(``embargo_days`` before the fold, at the service-day start), so the labels
+state how many days separate that cutoff from the scored trips. BC
 Transit's estimate at horizon ``h`` is its latest report for the same visit
 published at or before ``actual arrival - h`` (0 s, the timetable, if none
 exists yet). Scored rows follow the harness: every method has a finite
@@ -130,6 +133,43 @@ def bct_estimates(rows: pd.DataFrame, trip_updates: pd.DataFrame) -> pd.DataFram
     return out
 
 
+def days_after_cutoff(rows: pd.DataFrame, config: dict) -> pd.Series:
+    """Return the days between each row's fold training cutoff and its arrival.
+
+    Parameters
+    ----------
+    rows : pandas.DataFrame
+        Output of :func:`scored_rows`, with ``fold`` and ``scheduled_arrival``.
+    config : dict
+        Study config (``fold_starts``, ``embargo_days``,
+        ``service_day_start_hour``, ``timezone``).
+
+    Returns
+    -------
+    pandas.Series
+        Days from the cutoff (same rule as the harness's ``fold_cutoff``) to
+        the scheduled arrival.
+    """
+    cutoffs = {}
+    for number, start in enumerate(config["fold_starts"], 1):
+        local = (
+            pd.Timestamp(start)
+            - pd.Timedelta(days=config["embargo_days"])
+            + pd.Timedelta(hours=config["service_day_start_hour"])
+        )
+        cutoffs[f"dev{number}"] = local.tz_localize(config["timezone"]).tz_convert(
+            "UTC"
+        )
+    cutoff = rows["fold"].map(cutoffs)
+    arrival = pd.to_datetime(rows["scheduled_arrival"], utc=True)
+    return (arrival - cutoff).dt.total_seconds() / 86_400
+
+
+def lead_label(days: pd.Series) -> str:
+    """Return a ``"1–8 days"`` range that contains every value of ``days``."""
+    return f"{int(np.floor(days.min()))}–{int(np.ceil(days.max()))} days"
+
+
 def summary(frame: pd.DataFrame) -> pd.DataFrame:
     """Return MAE, bias and share of 0 s estimates for each series.
 
@@ -169,7 +209,7 @@ def _horizon_label(horizon, *, short: bool = False) -> str:
     return f"BC Transit, {horizon} min before arrival"
 
 
-def mae_figure(stats: pd.DataFrame, n_rows: int, period: str) -> go.Figure:
+def mae_figure(stats: pd.DataFrame, n_rows: int, period: str, lead: str) -> go.Figure:
     """Draw the MAE-by-horizon bar chart.
 
     Parameters
@@ -180,14 +220,16 @@ def mae_figure(stats: pd.DataFrame, n_rows: int, period: str) -> go.Figure:
         Number of scored stop visits.
     period : str
         Date range shown in the subtitle.
+    lead : str
+        Days from training cutoff to trip, e.g. ``"1–8 days"``.
 
     Returns
     -------
     plotly.graph_objects.Figure
-        Horizontal bars, BC Transit at each horizon and the forecast.
+        Horizontal bars, BC Transit at each horizon and the proposed model.
     """
     labels = [_horizon_label(h) for h in HORIZONS] + [
-        "Day-ahead forecast (~1 day ahead)"
+        f"Proposed model, data ending {lead} before the trip"
     ]
     values = [stats.loc[f"bct_{h}", "mae_s"] for h in HORIZONS]
     values.append(stats.loc["forecast", "mae_s"])
@@ -207,7 +249,7 @@ def mae_figure(stats: pd.DataFrame, n_rows: int, period: str) -> go.Figure:
     )
     for name, colour in (
         ("BC Transit's published estimate", BCT_COLOUR),
-        ("Recurring-pattern forecast (this project)", FORECAST_COLOUR),
+        ("Proposed model (recurring patterns)", FORECAST_COLOUR),
     ):
         figure.add_trace(
             go.Bar(x=[None], y=[None], name=name, marker={"color": colour})
@@ -216,10 +258,12 @@ def mae_figure(stats: pd.DataFrame, n_rows: int, period: str) -> go.Figure:
     figure.update_layout(
         title={
             "text": (
-                "A forecast made a day ahead beats BC Transit's live estimate "
-                "until about 30 minutes before arrival<br><sup>Mean absolute "
+                "Arrival-delay error: BC Transit's estimate at each horizon vs "
+                "the proposed model<br><sup>Mean absolute "
                 "error of arrival delay, seconds (lower is better). Route 97, "
-                f"{n_rows:,} stop visits, {period} (development folds)</sup>"
+                f"{n_rows:,} stop visits, {period} (development folds).<br>The "
+                f"proposed model is trained on data ending {lead} before each "
+                "trip.</sup>"
             ),
             "x": 0.01,
             "font": {"size": 21},
@@ -229,7 +273,7 @@ def mae_figure(stats: pd.DataFrame, n_rows: int, period: str) -> go.Figure:
         height=540,
         bargap=0.45,
         barmode="overlay",
-        margin={"l": 20, "r": 40, "t": 110, "b": 90},
+        margin={"l": 20, "r": 40, "t": 135, "b": 90},
         xaxis={"title": "Mean absolute error (s)", "range": [0, 180], "dtick": 20},
         yaxis={"autorange": "reversed"},
         legend={"orientation": "h", "x": 0.5, "xanchor": "center", "y": -0.18},
@@ -239,7 +283,7 @@ def mae_figure(stats: pd.DataFrame, n_rows: int, period: str) -> go.Figure:
 
 
 def scatter_figure(
-    frame: pd.DataFrame, stats: pd.DataFrame, n_rows: int, period: str
+    frame: pd.DataFrame, stats: pd.DataFrame, n_rows: int, period: str, lead: str
 ) -> go.Figure:
     """Draw predicted vs actual delay for each horizon and the forecast.
 
@@ -253,6 +297,8 @@ def scatter_figure(
         Number of scored stop visits.
     period : str
         Date range shown in the subtitle.
+    lead : str
+        Days from training cutoff to trip, e.g. ``"1–8 days"``.
 
     Returns
     -------
@@ -260,7 +306,9 @@ def scatter_figure(
         A 2 x 3 grid of scatter panels with binned medians and y = x.
     """
     panels = [(f"bct_{h}", _horizon_label(h, short=True), h) for h in SCATTER_HORIZONS]
-    panels.append((FORECAST_COLUMN, "Day-ahead forecast (E018), ~1 day ahead", None))
+    panels.append(
+        (FORECAST_COLUMN, f"Proposed model (E018), data ending {lead} before", None)
+    )
     titles = []
     for column, label, horizon in panels:
         row = stats.loc["forecast" if column == FORECAST_COLUMN else column]
@@ -339,12 +387,12 @@ def scatter_figure(
         title={
             "text": (
                 "Predicted vs actual arrival delay as the arrival gets closer: "
-                "BC Transit by horizon vs the day-ahead forecast<br><sup>"
+                "BC Transit by horizon vs the proposed model<br><sup>"
                 f"Dev folds ({period}), {n_rows:,} stop visits on the same rows "
                 "in every panel, holidays excluded.<br>Horizon = minutes before "
                 "the actual arrival; BC Transit's latest estimate at that time "
                 f"({missing_120:,} visits at 120 min had none yet: counted as "
-                "0 s, the timetable).<br>The forecast uses only the timetable "
+                "0 s, the timetable).<br>The proposed model uses only the timetable "
                 "and recurring patterns (its anchor, BC Transit's earliest "
                 f"estimate, is always 0 s). Axes clipped ({int(clipped.sum()):,} "
                 "visits outside in some panel).</sup>"
@@ -402,7 +450,14 @@ def main(argv: list[str] | None = None) -> None:
     )
     frame = bct_estimates(rows, dataset.trip_updates)
     stats = summary(frame)
+    lead_days = days_after_cutoff(frame, config)
+    lead = lead_label(lead_days)
     print(f"{len(frame):,} scored stop visits")
+    print(
+        "days from training cutoff to trip: "
+        f"min {lead_days.min():.1f}, median {lead_days.median():.1f}, "
+        f"max {lead_days.max():.1f} ({lead})"
+    )
     print(stats.round(3).to_string())
     if args.check:
         return
@@ -411,10 +466,10 @@ def main(argv: list[str] | None = None) -> None:
     period_short = f"{first} – {last}"
     period_iso = f"{frame['service_day'].min()} to {frame['service_day'].max()}"
     args.out.mkdir(parents=True, exist_ok=True)
-    mae_figure(stats, len(frame), period_short).write_image(
+    mae_figure(stats, len(frame), period_short, lead).write_image(
         args.out / "mae_by_forecast_horizon.png", scale=2
     )
-    scatter_figure(frame, stats, len(frame), period_iso).write_image(
+    scatter_figure(frame, stats, len(frame), period_iso, lead).write_image(
         args.out / "predicted_vs_actual_by_horizon.png", scale=1
     )
     print(f"Wrote figures to {args.out}")
