@@ -14,7 +14,7 @@ Exploration is a loop, not a batch. Each plot answers **one** question, and what
 
 ## Data rules
 
-- Only development data: the dev window's raw data, the harness's prepared frames, and earlier runs' artifacts (`predictions.csv.gz`, `traversals.csv.gz` in `data/mlflow/artifacts/<study>/<run_id>/artifacts/`). **Never the locked-test period.**
+- Only development data: the dev window's raw data, the harness's prepared frames, and earlier runs' artifacts in the same study (find a run's folder with `mlflow.get_run(run_id).info.artifact_uri`; `hwy97_recurring_delays` runs hold `predictions.csv.gz` and `traversals.csv.gz`). **Never the locked-test period.**
 - Prefer **training-side** data and earlier runs' **residuals** over the current candidate's dev scores. Exploration must not become tuning on dev folds: choose a design from the plots, then score it once.
 - Loading the raw window takes minutes. Cache what you need once (Parquet in the session folder), then iterate on the cache.
 
@@ -25,7 +25,7 @@ Exploration is a loop, not a batch. Each plot answers **one** question, and what
    ```python
    from forecasting.exploration_tracking import ExplorationSession
    session = ExplorationSession.start(
-       WORKDIR, tracking_dir=REPO / "data/mlflow", experiment="hwy97_delay",
+       WORKDIR, tracking_dir=REPO / "data/mlflow", experiment="<study>",  # the study id in config.json
        log_id="E011", hypothesis="H8",
        purpose="One sentence: what the plots must establish before modelling.",
    )

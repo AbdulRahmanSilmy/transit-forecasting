@@ -22,13 +22,13 @@ research workflows, not a deployed arrival-prediction service.
 
 Route-wide delay forecasting for Route 97 (Highway 97, direction 0) has moved
 out of the notebooks into the research study in
-[experiments/hwy97_delay/](../experiments/hwy97_delay). Its frozen harness
-([HARNESS.md](../experiments/hwy97_delay/HARNESS.md)) **supersedes the
+[experiments/hwy97_recurring_delays/](../experiments/hwy97_recurring_delays). Its frozen harness
+([HARNESS.md](../experiments/hwy97_recurring_delays/HARNESS.md)) **supersedes the
 notebooks' ad hoc evaluation code**. Fixed dev folds, a baseline ladder,
 leakage checks, a locked test and the MLflow run store make its results
 comparable across experiments. The segment 4 notebooks above remain the
 exploratory groundwork (prior evidence E000 in its
-[LOG](../experiments/hwy97_delay/LOG.md)). Results are in that log, not in
+[LOG](../experiments/hwy97_recurring_delays/LOG.md)). Results are in that log, not in
 notebook outputs.
 
 ## Recommended reading order

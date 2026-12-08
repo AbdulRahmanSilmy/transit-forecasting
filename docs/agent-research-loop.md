@@ -50,11 +50,11 @@ Steps 4–6 are fixed infrastructure the agent uses but doesn't change. Steps 1,
 | Study charter, frozen definitions, success criterion, locked test | `experiments/<study>/RESEARCH.md` |
 | Experiment ledger (reasoning; cites MLflow run IDs) | `experiments/<study>/LOG.md` |
 | Harness contract and protected files | `experiments/<study>/HARNESS.md` |
-| Frozen harness | `experiments/hwy97_delay/evaluate.py` + `forecasting/forecasting/delay_forecast_eval.py` |
+| Frozen harness | `experiments/hwy97_recurring_delays/evaluate.py` + `forecasting/forecasting/delay_forecast_eval.py` |
 | Run store (metrics, figures, predictions) | local MLflow in `data/mlflow/` (see the [README](../README.md#viewing-experiment-results-mlflow)) |
 | Agent rules | `AGENTS.md`, Research Loop section |
 | One iteration, step by step | the `research-loop` skill (`/research-loop` in Claude Code) |
-| Work queue and priority | GitHub project [Hwy 97 recurring traffic patterns (no real-time adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/3), issues labelled `study:<study>` |
+| Work queue and priority | One GitHub project per study ([recurring delays](https://github.com/users/AbdulRahmanSilmy/projects/3), [real-time delays](https://github.com/users/AbdulRahmanSilmy/projects/4); table in `AGENTS.md`), issues labelled `study:<study>` |
 
 Tickets move `Todo` → `In Progress` → `Review` (the agent is finished) → `Done`. Only the owner moves a ticket to `Done`, after reviewing it.
 

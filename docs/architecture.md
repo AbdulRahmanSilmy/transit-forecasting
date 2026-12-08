@@ -72,7 +72,7 @@ flowchart LR
 5. **Analyse.** Notebooks call `forecasting` functions for EDA, congestion
    maps and exploratory models.
 6. **Evaluate.** A study's frozen harness (for example
-   [experiments/hwy97_delay/evaluate.py](../experiments/hwy97_delay/evaluate.py))
+   [experiments/hwy97_recurring_delays/evaluate.py](../experiments/hwy97_recurring_delays/evaluate.py))
    loads a snapshot, fits candidates on development folds, scores them against
    a baseline ladder and logs each run to MLflow. The study's `LOG.md` records
    the reasoning and cites the run ID.
@@ -86,7 +86,7 @@ flowchart LR
 | Full realtime history | Cloudflare R2 bucket | no |
 | Snapshots, generated outputs, MLflow store | `data/` | no (ignored) |
 | Secrets (MySQL passwords, R2 keys) | `data_ingestion/.env` on the Pi; repository `.env` on the analysis machine | no (ignored) |
-| Work queue and decisions | GitHub issues and the [project board](https://github.com/users/AbdulRahmanSilmy/projects/3) | no |
+| Work queue and decisions | GitHub issues and one project board per study ([recurring delays](https://github.com/users/AbdulRahmanSilmy/projects/3), [real-time delays](https://github.com/users/AbdulRahmanSilmy/projects/4)) | no |
 
 ## Design choices
 

@@ -2,4 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Hwy 97 recurring traffic patterns (no real-time adjustment) project board
     url: https://github.com/users/AbdulRahmanSilmy/projects/3
-    about: Priority and status of study work items
+    about: Priority and status of hwy97_recurring_delays work items
+  - name: Hwy 97 real-time delays (live adjustment) project board
+    url: https://github.com/users/AbdulRahmanSilmy/projects/4
+    about: Priority and status of hwy97_realtime_delays work items

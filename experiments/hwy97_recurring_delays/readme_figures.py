@@ -20,7 +20,7 @@ locked test period is never loaded.
 
 Usage::
 
-    cd experiments/hwy97_delay
+    cd experiments/hwy97_recurring_delays
     conda run -n transit_env python readme_figures.py            # E018
     conda run -n transit_env python readme_figures.py --check    # numbers only
 """

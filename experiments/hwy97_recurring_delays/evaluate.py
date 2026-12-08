@@ -1,11 +1,11 @@
 """Run the Hwy 97 delay study harness for one traversal model.
 
-Protected file: see experiments/hwy97_delay/HARNESS.md.
+Protected file: see experiments/hwy97_recurring_delays/HARNESS.md.
 
 Examples
 --------
-conda run -n transit_env python experiments/hwy97_delay/evaluate.py --model harmonic_huber
-conda run -n transit_env python experiments/hwy97_delay/evaluate.py --model calendar_median
+conda run -n transit_env python experiments/hwy97_recurring_delays/evaluate.py --model harmonic_huber
+conda run -n transit_env python experiments/hwy97_recurring_delays/evaluate.py --model calendar_median
 """
 
 from __future__ import annotations
