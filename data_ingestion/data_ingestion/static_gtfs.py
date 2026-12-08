@@ -5,14 +5,18 @@ lists only dates from the publication date onward, so the timetable planned
 for a past date can only be recovered from a copy taken on or before that
 date. This module keeps those copies::
 
-    static_gtfs/versions/content=<hash>/gtfs.zip      original archive bytes
-    static_gtfs/versions/content=<hash>/version.json  feed_info and table list
+    static_gtfs/versions/<hash>/gtfs.zip              original archive bytes
+    static_gtfs/versions/<hash>/version.json          feed_info and table list
     static_gtfs/fetches/date=YYYY-MM-DD/HHMMSSZ.json  one record per fetch
 
 ``<hash>`` is the content hash of the tables (see :func:`content_hash`), not
 of the zip bytes: the publisher's zips differ byte-for-byte even when every
 table is identical. A version is uploaded once; a fetch record is written on
 every fetch, so the version live on a given UTC day is a lookup.
+
+The version folder is the bare hash, not ``content=<hash>``: DuckDB reads
+``key=value`` folders as an extra column, and a ``content`` column collides
+with the one ``read_blob`` and ``read_text`` return, which crashes them.
 
 The nightly service (:mod:`data_ingestion.nightly`) calls :func:`capture`.
 Run ``python -m data_ingestion.static_gtfs --help`` for the command line,
@@ -272,7 +276,7 @@ def version_key(digest: str, name: str = "gtfs.zip") -> str:
     str
         Object key under ``static_gtfs/versions/``.
     """
-    return f"{STATIC_PREFIX}/versions/content={digest}/{name}"
+    return f"{STATIC_PREFIX}/versions/{digest}/{name}"
 
 
 def fetch_key(fetched_at: datetime) -> str:

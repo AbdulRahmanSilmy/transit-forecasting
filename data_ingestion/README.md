@@ -149,10 +149,14 @@ from a copy taken on or before it. The nightly run therefore keeps every
 version in R2:
 
 ```
-static_gtfs/versions/content=<hash>/gtfs.zip      original zip, uploaded once per version
-static_gtfs/versions/content=<hash>/version.json  feed_info values and table list
+static_gtfs/versions/<hash>/gtfs.zip              original zip, uploaded once per version
+static_gtfs/versions/<hash>/version.json          feed_info values and table list
 static_gtfs/fetches/date=YYYY-MM-DD/HHMMSSZ.json  one record per fetch (UTC): hash, feed_version, Last-Modified
 ```
+
+The version folder is the bare hash rather than `content=<hash>`: DuckDB
+reads `key=value` folders as an extra column, and a `content` column crashes
+`read_blob` and `read_text`.
 
 `<hash>` is a SHA-256 over the tables' names and bytes, not the zip's: the
 publisher's zips differ byte for byte even when every table is the same. Each

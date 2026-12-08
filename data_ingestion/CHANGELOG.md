@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file.
 
 The format is based on Keep a Changelog and this project uses Semantic Versioning.
 
+## [0.5.1] - 2026-12-08
+
+### Changed
+- Static GTFS versions are stored under `static_gtfs/versions/<hash>/` instead of `static_gtfs/versions/content=<hash>/`. DuckDB reads `key=value` folders as an extra column, and a `content` column collides with the one `read_blob` and `read_text` return, which crashes them. The versions already archived were moved to the new paths ([#52](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/52)).
+
 ## [0.5.0] - 2026-12-06
 
 ### Added
