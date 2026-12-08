@@ -10,5 +10,6 @@
     "python.analysis.extraPaths": [
         "./data_ingestion",
         "./forecasting"
-    ]
+    ],
+    "python.terminal.useEnvFile": true
 }
