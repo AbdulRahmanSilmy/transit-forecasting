@@ -38,6 +38,11 @@
 - Run `./run_integration_tests.sh` from one session at a time: every worktree shares the
   same `transit_mysql` container and volume.
 - Clean up when finished: `git worktree remove .claude/worktrees/<name>`.
+- Work on a GitHub issue always happens in its own worktree, with the PR into `main`
+  unless the owner names another base. A Claude Code hook
+  ([.claude/hooks/issue_worktree_guard.py](.claude/hooks/issue_worktree_guard.py)) enforces
+  this: once a prompt names an issue or Claude runs `gh issue view`, edits to tracked files
+  and commits in the main checkout are refused for the session. Saying "no worktree" lifts it.
 
 ## Research Loop
 - Research studies live in `experiments/<study>/` (`RESEARCH.md` charter, `LOG.md` ledger, `HARNESS.md` contract). Run iterations with the `research-loop` skill.
