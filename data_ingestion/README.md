@@ -20,7 +20,8 @@ Raspberry Pi under Docker Compose.
 | [data_ingestion/queries.py](data_ingestion/queries.py), [sql/](data_ingestion/sql) | `CREATE TABLE` and `INSERT` templates |
 | [data_ingestion/archive.py](data_ingestion/archive.py) | Export complete UTC days to R2 Parquet |
 | [data_ingestion/retention.py](data_ingestion/retention.py) | Verify, prune and compact archived days in MySQL |
-| [data_ingestion/nightly.py](data_ingestion/nightly.py) | Scheduler that runs the export and prune once a day |
+| [data_ingestion/static_gtfs.py](data_ingestion/static_gtfs.py) | Archive static GTFS versions to R2; backfill saved copies |
+| [data_ingestion/nightly.py](data_ingestion/nightly.py) | Scheduler that runs the export, prune and static GTFS capture once a day |
 | [tests/unit/](tests/unit), [tests/integration/](tests/integration) | Unit tests; MySQL integration tests (Docker) |
 
 ## Configuration
@@ -37,6 +38,7 @@ Docker Compose reads from `.env` in this directory. Copy
 | `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | `archive` | R2 destination (required for archiving) |
 | `ARCHIVE_RUN_AT_UTC` | `archive` | Daily run time, `HH:MM` UTC (default `10:00`, when the feed is quietest: 3 a.m. in Kelowna) |
 | `ARCHIVE_RETAIN_DAYS` | `archive` | When set, delete MySQL days older than this many complete days after each export. Unset keeps everything |
+| `STATIC_GTFS_URL` | `archive` | Static GTFS zip to archive (default: Kelowna, operator 47). An empty value skips the static step |
 | `RUN_INTEGRATION_TESTS` | tests | `1` enables the integration tests |
 
 When run outside Docker, the archive and retention commands also accept the
@@ -113,8 +115,10 @@ than today (UTC), so the current partial day is never archived.
 The `archive` Compose service runs `python -m data_ingestion.nightly`. At
 start-up, and then every night at `ARCHIVE_RUN_AT_UTC`, it archives every
 complete UTC day not yet in R2, so a missed night catches up on the next run.
-Failures are logged to the container logs (`docker compose logs archive`) and
-retried after an hour.
+It then archives the current static GTFS (see
+[Static GTFS archive](#static-gtfs-archive)). The two steps run
+independently. If either fails, the failure is logged to the container logs
+(`docker compose logs archive`) and the run is retried after an hour.
 
 `python -m data_ingestion.retention` removes archived rows. A UTC day is
 removed only when its R2 file exists and its row count equals MySQL's.
@@ -135,3 +139,42 @@ last rows, swaps them with `RENAME TABLE`, and keeps the original as
 `<table>_pre_compact`. Dropping that backup frees the disk space and cannot be
 undone. Compaction needs free disk for the retained rows (about 2 GB for 14
 days) and refuses to run if any older day is not verified in R2.
+
+## Static GTFS archive
+
+The publisher re-exports the static GTFS at about 05:50 UTC every day. Its
+`calendar_dates.txt` (there is no `calendar.txt`) only lists dates from the
+export date onward, so the trips planned for a past date can only be recovered
+from a copy taken on or before it. The nightly run therefore keeps every
+version in R2:
+
+```
+static_gtfs/versions/<hash>/gtfs.zip              original zip, uploaded once per version
+static_gtfs/versions/<hash>/version.json          feed_info values and table list
+static_gtfs/fetches/date=YYYY-MM-DD/HHMMSSZ.json  one record per fetch (UTC): hash, feed_version, Last-Modified
+```
+
+The version folder is the bare hash rather than `content=<hash>`: DuckDB
+reads `key=value` folders as an extra column, and a `content` column crashes
+`read_blob` and `read_text`.
+
+`<hash>` is a SHA-256 over the tables' names and bytes, not the zip's: the
+publisher's zips differ byte for byte even when every table is the same. Each
+fetch is checked to be a zip with `stops`, `routes`, `trips`, `stop_times` and
+a calendar table. Each uploaded zip's stored size is checked against its
+length. To find the version live on a day, read that day's fetch record (or
+the latest one before it).
+
+```bash
+pip install ".[archive]"
+python -m data_ingestion.static_gtfs --env-file ../.env capture                    # archive the current feed now
+python -m data_ingestion.static_gtfs --env-file ../.env backfill --dry-run ../data/static_gtfs_cache/*
+```
+
+`backfill` uploads copies saved earlier: zips, or directories holding
+`gtfs.zip` or the extracted `.txt` tables. Tables are rebuilt into a
+reproducible zip marked `rebuilt_from_tables`. A copy's fetch time is its
+file's modification time. Re-running a backfill is safe. The archive was
+seeded on 2026-12-06 from the analysis machine's copies, from 2026-09-10
+(`202609090`, tables only) to 2026-12-05. There is no copy from before
+2026-09-10, and copies are irregular until the nightly capture started.
