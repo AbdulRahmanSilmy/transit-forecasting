@@ -61,9 +61,17 @@ better for buses running well behind schedule.
   up to 5 minutes late. On the 14% more than 5 minutes late, BC Transit's
   30-minute estimate is better (252 vs 266 s at 5–10 minutes late, 386 vs
   635 s beyond 10), because it sees where the bus actually is. By 10 minutes
-  before arrival, BC Transit's estimate (81 s) is better overall. Adjusting
-  the recurring-pattern prior toward live traffic conditions is the next
-  project (see [Scope](#scope-one-route-first-general-design)).
+  before arrival, BC Transit's estimate (81 s) is better overall.
+
+**What this shows:** the proposed model captures the recurring part of
+delay well. On ordinary trips (the 78% of visits that are early or up to 5
+minutes late) it is more accurate than BC Transit's estimate made 30
+minutes before arrival, while using no information from the day of the
+trip. What it can't see is delay specific to that day, such as a slow
+bus, an incident or unusual traffic, which shows up in the late tail where
+BC Transit's live estimate does better. With the recurring patterns in
+place, the next step is to adjust that prior toward real-time traffic
+conditions (see [Scope](#scope-one-route-first-general-design)).
 
 These are development-period results: 29,292 stop visits in the direction
 toward downtown Kelowna and UBC Okanagan, scored in six rolling weekly folds
