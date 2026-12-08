@@ -5,6 +5,30 @@ Raspberry Pi that records BC Transit's live GTFS-Realtime feed, a cloud
 archive of that history, and a forecasting model evaluated against BC
 Transit's own published arrival estimates.
 
+## Scope: one route first, general design
+
+The forecasting work currently covers **one route in one direction**: Route
+97 (Highway 97), toward downtown Kelowna and UBC Okanagan. This is a
+deliberate narrowing of the problem. A single route keeps the data checks,
+error analysis and evaluation small enough to do carefully, so I can find
+out what actually predicts delay before scaling up.
+
+The solution is built to generalize:
+
+- **Ingestion** records every route and direction in Kelowna, not just
+  Route 97.
+- **Route and direction are settings**, not code: the study reads
+  `route_id` and `direction_id` from its
+  [config](experiments/hwy97_delay/config.json), and the `forecasting`
+  functions take them as parameters.
+- **The models learn from the data of whatever route they're given:**
+  travel time for each stop-to-stop segment, and which stops hold buses to
+  the schedule. Nothing in them is specific to Highway 97.
+
+It has not yet been run on other routes. The plan is to first forecast
+**real-time** delays well on Route 97, by combining the recurring-pattern
+forecast below with live bus positions, then extend to the other routes.
+
 ## Results
 
 On Route 97 (Highway 97, Kelowna), **a forecast made a day ahead, from
