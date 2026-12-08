@@ -113,7 +113,7 @@ class ExplorationSession:
         tracking_dir : str or pathlib.Path
             Local MLflow store directory; created if needed.
         experiment : str
-            MLflow experiment name (the study), e.g. ``"hwy97_delay"``.
+            MLflow experiment name (the study), e.g. ``"hwy97_recurring_delays"``.
         log_id : str
             LOG.md entry ID the exploration supports.
         hypothesis : str

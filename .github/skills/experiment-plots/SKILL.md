@@ -25,7 +25,7 @@ Exploration is a loop, not a batch. Each plot answers **one** question, and what
    ```python
    from forecasting.exploration_tracking import ExplorationSession
    session = ExplorationSession.start(
-       WORKDIR, tracking_dir=REPO / "data/mlflow", experiment="hwy97_delay",
+       WORKDIR, tracking_dir=REPO / "data/mlflow", experiment="hwy97_recurring_delays",
        log_id="E011", hypothesis="H8",
        purpose="One sentence: what the plots must establish before modelling.",
    )

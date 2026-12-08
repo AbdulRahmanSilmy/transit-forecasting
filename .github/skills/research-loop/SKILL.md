@@ -1,6 +1,6 @@
 ---
 name: research-loop
-description: "Use when running one iteration of a research experiment under experiments/<study>/ (e.g. hwy97_delay): pick a hypothesis, explore it with plots, implement a candidate, run the frozen evaluation harness on development folds, log the result and recommend the next step."
+description: "Use when running one iteration of a research experiment under experiments/<study>/ (e.g. hwy97_recurring_delays): pick a hypothesis, explore it with plots, implement a candidate, run the frozen evaluation harness on development folds, log the result and recommend the next step."
 ---
 
 # Research Loop: one iteration
@@ -15,7 +15,7 @@ Read all three before starting.
 
 ## Procedure
 
-1. **Pick** the next ticket from the GitHub project [Hwy 97 recurring traffic patterns (no real-time adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/3): open issues labelled `study:<study>` in `Todo`, highest `Priority` first (P1 > P2 > P3, ties in board order), unless the owner named one. List them with `gh project item-list 3 --owner AbdulRahmanSilmy --format json`. Move it to `In Progress`. Restate it as a falsifiable claim.
+1. **Pick** the next ticket from the study's GitHub project (the study-to-project table is in AGENTS.md, Research Loop): open issues labelled `study:<study>` in `Todo`, highest `Priority` first (P1 > P2 > P3, ties in board order), unless the owner named one. List them with `gh project item-list <project number> --owner AbdulRahmanSilmy --format json`. Move it to `In Progress`. Restate it as a falsifiable claim.
 2. **Explore** with the `experiment-plots` skill before modelling: one plot at a time, look at each one and choose the next from what it shows, until the mechanism and the design are clear. Everything is logged to an MLflow exploration run; mark 2–4 key figures for the reviewer.
 3. **Predict** the expected direction and rough size of the effect, and write it in the new LOG entry *before* running.
 4. **Implement** the smallest change that tests it, in the package (`forecasting/forecasting/`). Add NumPy docstrings and focused unit tests. Follow `forecasting-development`.

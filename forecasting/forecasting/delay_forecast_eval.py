@@ -1,6 +1,6 @@
 """Origin-time delay forecasting harness: chained traversal models vs the feed.
 
-This module is the protected verifier for ``experiments/hwy97_delay``. It
+This module is the protected verifier for ``experiments/hwy97_recurring_delays``. It
 prepares one row per stop visit as known at each journey's first realtime
 publication, chains traversal forecasts through the delay identity, scores
 every method on identical rows and enforces the study's leakage guardrails.

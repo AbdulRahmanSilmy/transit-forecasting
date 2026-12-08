@@ -19,7 +19,7 @@ The solution is built to generalize:
   Route 97.
 - **Route and direction are settings**, not code: the study reads
   `route_id` and `direction_id` from its
-  [config](experiments/hwy97_delay/config.json), and the `forecasting`
+  [config](experiments/hwy97_recurring_delays/config.json), and the `forecasting`
   functions take them as parameters.
 - **The models learn from the data of whatever route they're given:**
   travel time for each stop-to-stop segment, and which stops hold buses to
@@ -77,7 +77,7 @@ These are development-period results: 29,292 stop visits in the direction
 toward downtown Kelowna and UBC Okanagan, scored in six rolling weekly folds
 from 2026-09-28 to 2026-11-08. A two-week test period (2026-11-11 to 2026-11-24) is locked and
 will be scored once, for the final model only. The figures are drawn by
-[readme_figures.py](experiments/hwy97_delay/readme_figures.py) from the
+[readme_figures.py](experiments/hwy97_recurring_delays/readme_figures.py) from the
 run's saved predictions.
 
 <details>
@@ -130,7 +130,7 @@ the route:
 - **A record of everything:** each experiment states its hypothesis and
   predicted effect before it runs. Every run is logged with its commit and
   MLflow run, negative results included, in the
-  [experiment log](experiments/hwy97_delay/LOG.md).
+  [experiment log](experiments/hwy97_recurring_delays/LOG.md).
 - **Data checks found real defects:** a stale timezone database, outdated
   final reports that would have been scored as truth, untracked journeys
   reported as exactly on time, and overnight trips dropped by an ingestion
@@ -148,10 +148,10 @@ the route:
 |---|---|
 | [Ingestion service](data_ingestion/README.md) | Polls the feed every 5 s on a Raspberry Pi, stores it in MySQL and exports each day to Parquet on Cloudflare R2 (58 tests, including Docker integration tests) |
 | [`forecasting` package](forecasting/README.md) | Data loading, traversal and dwell models, and the evaluation harness (656 unit tests) |
-| [Study](experiments/hwy97_delay/RESEARCH.md) | Research charter, frozen definitions, experiment log and the evaluation CLI, tracked in MLflow |
+| [Study](experiments/hwy97_recurring_delays/RESEARCH.md) | Research charter, frozen definitions, experiment log and the evaluation CLI, tracked in MLflow |
 
 The full study, including its definitions and success criterion, is in
-[experiments/hwy97_delay/RESEARCH.md](experiments/hwy97_delay/RESEARCH.md).
+[experiments/hwy97_recurring_delays/RESEARCH.md](experiments/hwy97_recurring_delays/RESEARCH.md).
 
 ## Architecture
 
@@ -242,7 +242,7 @@ The hooks run black, isort, ruff and basic whitespace and YAML checks.
 ## Viewing experiment results (MLflow)
 
 Research harness runs (for example
-[experiments/hwy97_delay/evaluate.py](experiments/hwy97_delay/evaluate.py)) log
+[experiments/hwy97_recurring_delays/evaluate.py](experiments/hwy97_recurring_delays/evaluate.py)) log
 metrics, parameters and figures to a local MLflow store in `data/mlflow/`
 (SQLite `mlflow.db` plus `artifacts/`, ignored by Git). Start the MLflow UI
 from the repository root:
@@ -253,7 +253,7 @@ conda run --no-capture-output -n transit_env mlflow ui \
 ```
 
 Then open http://127.0.0.1:5000 and pick the study's experiment (such as
-`hwy97_delay`). Add `--port <port>` if 5000 is already in use. Stop the server
+`hwy97_recurring_delays`). Add `--port <port>` if 5000 is already in use. Stop the server
 with `Ctrl+C`.
 
 In VS Code, the **MLflow UI** task in [.vscode/tasks.json](.vscode/tasks.json)

@@ -3,8 +3,8 @@
 The harness is the loop's verifier. Once the owner has approved it, it is **protected**: agents must not edit these files without asking.
 
 - `forecasting/forecasting/delay_forecast_eval.py`: data preparation, splits, chaining, scoring
-- `experiments/hwy97_delay/evaluate.py`: CLI entry point
-- `experiments/hwy97_delay/config.json`: dataset window, fold dates, locked-test dates, holidays, stale-report threshold
+- `experiments/hwy97_recurring_delays/evaluate.py`: CLI entry point
+- `experiments/hwy97_recurring_delays/config.json`: dataset window, fold dates, locked-test dates, holidays, stale-report threshold
 - `forecasting/forecasting/delay_forecast_display.py`: standard run figures
 
 Candidate models live in `forecasting/forecasting/traversal_models.py`, and agents change them freely (register new names in `make_traversal_model`). Candidate **anchor** models (first-stop departure delay) live in `forecasting/forecasting/anchor_models.py` (register in `make_anchor_model`). Candidate **dwell** models live in `forecasting/forecasting/dwell_models.py` (register in `make_dwell_model`; added for H7, owner request 2026-11-27).
@@ -12,8 +12,8 @@ Candidate models live in `forecasting/forecasting/traversal_models.py`, and agen
 ## CLI
 
 ```
-conda run -n transit_env python experiments/hwy97_delay/evaluate.py --model harmonic_huber --split dev
-conda run -n transit_env python experiments/hwy97_delay/evaluate.py --model harmonic_huber --split test --i-have-owner-approval
+conda run -n transit_env python experiments/hwy97_recurring_delays/evaluate.py --model harmonic_huber --split dev
+conda run -n transit_env python experiments/hwy97_recurring_delays/evaluate.py --model harmonic_huber --split test --i-have-owner-approval
 ```
 
 Without the approval flag, `--split test` refuses to run. Pass `--hypothesis H1 --log-id E002` to tag the run and pre-fill its LOG row.
@@ -26,7 +26,7 @@ Without the approval flag, `--split test` refuses to run. Pass `--hypothesis H1 
 
 ## Run tracking (MLflow)
 
-Every run is logged to a local MLflow store (`data/mlflow/`, gitignored: SQLite `mlflow.db` plus `artifacts/`) as one run in the `hwy97_delay` experiment:
+Every run is logged to a local MLflow store (`data/mlflow/`, gitignored: SQLite `mlflow.db` plus `artifacts/`) as one run in the `hwy97_recurring_delays` experiment:
 
 - **tags:** git hash, dirty flag, split, model, hypothesis, LOG ID, locked-test flag
 - **params:** model, split and the flattened study config
@@ -39,7 +39,7 @@ Browse runs with:
 conda run -n transit_env mlflow ui --backend-store-uri sqlite:///data/mlflow/mlflow.db
 ```
 
-(from the repo root, then open http://127.0.0.1:5000). MLflow is the run store. **LOG.md stays the narrative** (hypothesis, prediction before running, verdict) and cites the MLflow run ID. `--tracking files` writes the same files to `data/experiments/hwy97_delay/<UTC timestamp>_<model>_<split>/` instead, with offline figures.
+(from the repo root, then open http://127.0.0.1:5000). MLflow is the run store. **LOG.md stays the narrative** (hypothesis, prediction before running, verdict) and cites the MLflow run ID. `--tracking files` writes the same files to `data/experiments/hwy97_recurring_delays/<UTC timestamp>_<model>_<split>/` instead, with offline figures.
 
 Artifacts per run:
 
