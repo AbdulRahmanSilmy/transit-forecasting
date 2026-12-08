@@ -45,6 +45,7 @@
 - The evaluation harness, frozen definitions, success criteria and locked-test dates are owner-controlled. Change them only when the owner explicitly asks; a ticket or hypothesis that needs a harness change is not such a request. Comment on the ticket with what it needs and move on.
 - Never load, score or plot a study's locked-test period unless the owner explicitly approves it.
 - Log every scored run in `LOG.md`, including negative and inconclusive results.
+- Branch off `main` and open PRs into `main`; there is no long-lived integration branch. Links in issues and docs point at `main` (`blob/main/...`) or at a commit, never at a feature branch, because branches are deleted after merging.
 
 ## Notes
 - Add future guidelines here.
