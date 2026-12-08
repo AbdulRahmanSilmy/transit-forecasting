@@ -17,6 +17,7 @@ data/
         shapes.txt
         ...other available GTFS tables and archive
   static_gtfs_cache/     # Content-addressed source archives for new downloads
+    archived/<hash>/     # Versions downloaded from the R2 static GTFS archive
 ```
 
 In **Download backtest data**, set:
@@ -71,7 +72,8 @@ R2_SECRET_ACCESS_KEY=...
 ```
 
 `source="r2"` reads an inclusive UTC window, optionally filtered by route and
-direction, downloads current static GTFS, and saves a normal snapshot. If the
+direction, adds the static GTFS chosen by `static_gtfs` (below), and saves a
+normal snapshot. If the
 `dataset_id` is already saved, it is replayed offline instead, so rerunning a
 notebook does not download again. Choose a new `dataset_id` for a new window.
 
@@ -87,6 +89,66 @@ dataset = get_backtest_dataset(
     direction_id=0,
 )
 ```
+
+### Static GTFS for an R2 snapshot
+
+Every published static GTFS version since 2026-09-10 is archived in R2 under
+`static_gtfs/`. The nightly Pi service writes it; see the
+[data_ingestion README](../data_ingestion/README.md#static-gtfs-archive).
+`static_gtfs` picks which version a new snapshot gets:
+
+| `static_gtfs` | Static GTFS saved with the snapshot |
+|---|---|
+| `"auto"` (default) | The archived version live at `archive_start`. If the window starts before the archive, today's feed with a `UserWarning` |
+| `"archived"` | The archived version live at `archive_start`; `LookupError` if the window starts before the archive |
+| `"current"` | Today's feed (the behaviour before the archive existed) |
+
+"Live at" means the version from the latest fetch at or before that moment.
+The choice is recorded in the snapshot's `metadata.json` under `static_gtfs`,
+with the version's `content_hash`, `feed_version` and `fetched_at`. Snapshots
+saved earlier have no such entry and carry the feed that was current when they
+were saved. One version serves the whole window; a timetable change inside the
+window is not split out.
+
+Archived versions can also be read directly:
+
+```python
+from forecasting import get_archived_service_dates, get_static_gtfs_as_of
+
+static_dir, info = get_static_gtfs_as_of(
+    "2026-11-01", "data/static_gtfs_cache", env_file=".env"
+)
+planned = get_archived_service_dates(
+    "2026-10-01", "2026-10-31", "data/static_gtfs_cache", env_file=".env"
+)  # service_date, service_id, content_hash, feed_version, retrospective
+```
+
+`get_archived_service_dates` answers "which services were planned on date D".
+The current feed can't answer that, because its `calendar_dates.txt` drops
+past dates. For each local date it uses the newest version fetched by the end
+of that day that still lists the date. If there is none, it uses the first
+later fetch that still lists the date, marked `retrospective`. Join a
+version's `trips.txt` on `service_id` (`download_archived_static_gtfs(hash,
+...)`) to list the planned trips. Dates that no version lists are omitted with
+a warning.
+
+Limits:
+- Coverage starts on 2026-09-07; the first archived copy is from 2026-09-10.
+- Until the nightly capture started on 2026-12-06, fetches are sparse
+  (2026-09-10, 2026-10-22, 2026-10-26, 2026-11-09, 2026-11-10, 2026-11-19,
+  2026-12-06). A version may have been replaced between two fetches without
+  being archived. For example, the timetable change between `202609090` and
+  `202610220` happened at an unknown date in that gap, so dates in it are
+  served from `202609090`.
+
+Version files sit at `static_gtfs/versions/<hash>/`, so DuckDB can read them
+directly, e.g. `SELECT content FROM read_blob('r2://<bucket>/static_gtfs/versions/<hash>/gtfs.zip')`.
+Avoid `key=value` folder names under this prefix. DuckDB 2.0 turns `content=`
+into a `content` column, which collides with the one `read_blob` and
+`read_text` return and crashes them. The archive used that layout until
+2026-12-08.
+
+### Ad hoc reads
 
 For ad hoc reads without a snapshot, use `load_archive_updates` (returns the
 same columns and dtypes as a MySQL download, newest `id` first) and

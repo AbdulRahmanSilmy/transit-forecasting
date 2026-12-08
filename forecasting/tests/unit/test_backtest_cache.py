@@ -81,6 +81,27 @@ def test_round_trip_preserves_frames_and_matching_static_files(
     assert "password" not in (dataset / "metadata.json").read_text().lower()
 
 
+def test_static_gtfs_provenance_is_recorded_only_when_given(
+    tmp_path: Path, static_dir: Path
+) -> None:
+    info = {"selection": "archived_as_of_start", "content_hash": "abc"}
+    with_info = save_backtest_dataset(
+        tmp_path / "backtests",
+        _updates(),
+        _updates(),
+        static_dir,
+        dataset_id="with-info",
+        static_gtfs_info=info,
+    )
+    without = save_backtest_dataset(
+        tmp_path / "backtests", _updates(), _updates(), static_dir, dataset_id="plain"
+    )
+
+    assert json.loads((with_info / "metadata.json").read_text())["static_gtfs"] == info
+    assert "static_gtfs" not in json.loads((without / "metadata.json").read_text())
+    load_backtest_dataset(with_info)
+
+
 def test_catalog_is_newest_first_and_can_load_any_historical_dataset(
     tmp_path: Path, static_dir: Path
 ) -> None:

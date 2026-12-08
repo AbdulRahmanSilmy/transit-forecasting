@@ -43,7 +43,7 @@ exported from [\_\_init\_\_.py](forecasting/__init__.py).
 
 | Area | Modules | Purpose |
 |---|---|---|
-| Data access | `backtest_data`, `backtest_cache`, `r2_archive`, `static_gtfs`, `benchmark_download_speed` | Load, cache and benchmark historical realtime data (R2 Parquet, MySQL, local snapshots) and static GTFS |
+| Data access | `backtest_data`, `backtest_cache`, `r2_archive`, `static_gtfs`, `static_gtfs_archive`, `benchmark_download_speed` | Load, cache and benchmark historical realtime data (R2 Parquet, MySQL, local snapshots) and static GTFS (current, or the archived version live at a date, and the services planned on past dates) |
 | Feed utilities | `trip_updates`, `feed_clock`, `trip_start_recovery` | Select trip updates and match them to vehicle positions; measure each journey's offset between feed schedule and timetable; fill start descriptors lost for post-midnight trips (#36) |
 | Hwy 97 study harness (**protected**) | `delay_forecast_eval`, `delay_forecast_display`, `experiment_tracking` | Origin-time delay forecasting harness, its run figures and MLflow logging. Do not edit without owner approval (see [HARNESS.md](../experiments/hwy97_delay/HARNESS.md)) |
 | Study exploration | `exploration_tracking` | Exploratory-plot sessions logged to MLflow (`experiment-plots` skill); not part of the protected harness |

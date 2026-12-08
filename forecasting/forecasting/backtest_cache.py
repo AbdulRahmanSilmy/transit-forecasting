@@ -149,6 +149,7 @@ def save_backtest_dataset(
     dataset_id: str | None = None,
     lookback_hours: int | None = None,
     source: str = "manual",
+    static_gtfs_info: dict[str, Any] | None = None,
 ) -> Path:
     """Save an immutable realtime/static backtest snapshot atomically.
 
@@ -169,6 +170,10 @@ def save_backtest_dataset(
         Requested download window; leave unset for historical imports.
     source : str, optional
         Provenance label, for example ``"database"`` or ``"manual"``.
+    static_gtfs_info : dict or None, optional
+        Where the static GTFS came from (for example the archived version's
+        ``content_hash``, ``feed_version`` and ``fetched_at``). Stored as
+        ``metadata["static_gtfs"]`` when given.
 
     Returns
     -------
@@ -209,6 +214,8 @@ def save_backtest_dataset(
         "source": source,
         "lookback_hours": lookback_hours,
     }
+    if static_gtfs_info is not None:
+        metadata["static_gtfs"] = dict(static_gtfs_info)
     frames = {"vehicle": df_vehicle_updates, "trip": df_trip_updates}
     for name, frame in frames.items():
         if "feed_timestamp" not in frame.columns:

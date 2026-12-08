@@ -73,6 +73,13 @@ from .segment_traversal_comparison_display import (
 )
 from .segment_traversal_speed import get_segment_traversal_speeds
 from .static_gtfs import download_static_gtfs
+from .static_gtfs_archive import (
+    download_archived_static_gtfs,
+    get_archived_service_dates,
+    get_static_gtfs_as_of,
+    list_static_gtfs_fetches,
+    select_static_gtfs_version,
+)
 from .stop_congestion_analysis import (
     StopCongestionAnalysis,
     prepare_stop_congestion_analysis,
@@ -160,19 +167,23 @@ __all__ = [
     "TripDynamicsEDA",
     "build_route_segments",
     "compute_delay_anomalies",
+    "download_archived_static_gtfs",
     "download_backtest_data",
     "download_static_gtfs",
     "event_space_time_response",
     "evaluate_stop_dynamics_identity",
     "fit_stop_dynamics_model",
+    "get_archived_service_dates",
     "get_backtest_dataset",
     "get_congestion_service_activity",
     "get_latest_stop_delays",
     "get_segment_traversal_speeds",
+    "get_static_gtfs_as_of",
     "get_stop_delay_horizons",
     "get_trip_updates_for_trip",
     "list_archive_days",
     "list_backtest_datasets",
+    "list_static_gtfs_fetches",
     "load_archive_updates",
     "load_backtest_dataset",
     "make_congestion_map",
@@ -208,6 +219,7 @@ __all__ = [
     "save_harmonic_experiment",
     "save_segment_delay_experiment",
     "select_delay_events",
+    "select_static_gtfs_version",
     "select_trip_dynamics_examples",
     "summarize_propagation",
     "summarize_stop_congestion_signal",
