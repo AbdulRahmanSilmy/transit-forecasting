@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "transit-forecasting"
+version = "0.1.0"
+description = "Forecasting utilities for transit data"
+requires-python = ">=3.10"
+dependencies = [
+    "duckdb>=1.1",
+    "mysql-connector-python",
+    "numpy",
+    "pandas",
+    "plotly>=5.24",
+    "scikit-learn>=1.2",
+    "shapely",
+    "xgboost>=2.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=7.0",
+]
+tracking = [
+    "mlflow>=3",
+]
+
+[tool.setuptools]
+packages = ["forecasting"]

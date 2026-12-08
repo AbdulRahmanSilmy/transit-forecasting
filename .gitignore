@@ -4,7 +4,12 @@
 **/.env
 **/.env.*
 !**/.env.example
+setup_road_segment_congestion_env.sh
 **/*.log
 *.egg-info/
 **/build/
-notebooks/
+visuals/
+notebooks/misc/
+
+# Claude Code worktrees (one per parallel session)
+.claude/worktrees/
