@@ -10,8 +10,8 @@ Transit's own published arrival estimates.
 The forecasting work currently covers **one route in one direction**: Route
 97 (Highway 97), toward downtown Kelowna and UBC Okanagan. This is a
 deliberate narrowing of the problem. A single route keeps the data checks,
-error analysis and evaluation small enough to do carefully, so I can find
-out what actually predicts delay before scaling up.
+error analysis and evaluation small enough to do carefully, to find out
+what actually predicts delay before scaling up.
 
 The solution is built to generalize:
 
@@ -26,8 +26,10 @@ The solution is built to generalize:
   the schedule. Nothing in them is specific to Highway 97.
 
 It has not yet been run on other routes. The plan is to first forecast
-**real-time** delays well on Route 97, by combining the recurring-pattern
-forecast below with live bus positions, then extend to the other routes.
+**real-time** delays well on Route 97. The recurring-pattern forecast below
+will form the prior, which is then adjusted toward real-time traffic
+congestion conditions as the bus travels. Once that works well, the approach
+extends to the other routes.
 
 ## Results
 
@@ -35,14 +37,14 @@ On Route 97 (Highway 97, Kelowna), **a forecast made a day ahead, from
 recurring traffic patterns alone, is more accurate than BC Transit's live
 arrival estimate until about 30 minutes before the bus arrives.**
 
-![Mean absolute error of arrival delay: BC Transit's estimate at each horizon vs our day-ahead forecast](docs/images/mae_by_forecast_horizon.png)
+![Mean absolute error of arrival delay: BC Transit's estimate at each horizon vs the day-ahead forecast](docs/images/mae_by_forecast_horizon.png)
 
 | Forecast of each stop's arrival delay | Mean absolute error |
 |---|---|
 | BC Transit's earliest estimate (about 150 min before arrival) | 163 s |
 | BC Transit, 60 min before arrival | 155 s |
 | BC Transit, 30 min before arrival | 127 s |
-| **Our forecast, using only information available a day ahead** | **121 s** |
+| **This project's forecast, using only information available a day ahead** | **121 s** |
 | BC Transit, 10 min before arrival | 81 s |
 
 - **25% lower error than BC Transit's earliest estimate** (163 → 121 s;
@@ -52,7 +54,7 @@ arrival estimate until about 30 minutes before the bus arrives.**
   weekday and hour) in all 6 weeks, so the gain comes from the learned
   patterns, not just from averaging history.
 - **Inside about 30 minutes, live data wins:** BC Transit's 10-minute
-  estimate (81 s) uses where the bus actually is. Combining our recurring
+  estimate (81 s) uses where the bus actually is. Combining the recurring
   forecast with live data is the next project.
 
 These are development-period results: 29,292 stop visits in the direction
@@ -63,7 +65,7 @@ will be scored once, for the final model only.
 <details>
 <summary>Forecast vs actual delay, visit by visit, at each horizon</summary>
 
-![Predicted vs actual arrival delay: BC Transit at each horizon and our day-ahead forecast](docs/images/predicted_vs_actual_by_horizon.png)
+![Predicted vs actual arrival delay: BC Transit at each horizon and the day-ahead forecast](docs/images/predicted_vs_actual_by_horizon.png)
 
 The black line is the median actual delay for each 1-minute bin of
 predicted delay; a well-calibrated forecast follows the dotted y = x line.
