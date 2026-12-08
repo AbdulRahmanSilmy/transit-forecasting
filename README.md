@@ -42,7 +42,7 @@ arrival estimate until about 30 minutes before the bus arrives.**
 | Forecast of each stop's arrival delay | Mean absolute error |
 |---|---|
 | BC Transit's earliest estimate (about 150 min before arrival) | 163 s |
-| BC Transit, 60 min before arrival | 155 s |
+| BC Transit, 60 min before arrival | 154 s |
 | BC Transit, 30 min before arrival | 127 s |
 | **This project's forecast, using only information available a day ahead** | **121 s** |
 | BC Transit, 10 min before arrival | 81 s |
@@ -60,7 +60,9 @@ arrival estimate until about 30 minutes before the bus arrives.**
 These are development-period results: 29,292 stop visits in the direction
 toward downtown Kelowna and UBC Okanagan, scored in six rolling weekly folds
 from 2026-09-28 to 2026-11-08. A two-week test period (2026-11-11 to 2026-11-24) is locked and
-will be scored once, for the final model only.
+will be scored once, for the final model only. The figures are drawn by
+[readme_figures.py](experiments/hwy97_delay/readme_figures.py) from the
+run's saved predictions.
 
 <details>
 <summary>Forecast vs actual delay, visit by visit, at each horizon</summary>
