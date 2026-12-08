@@ -3,7 +3,7 @@
 ``python -m data_ingestion.static_gtfs`` (run nightly on the Pi) keeps every
 published version of the static feed::
 
-    r2://<bucket>/static_gtfs/versions/content=<hash>/gtfs.zip
+    r2://<bucket>/static_gtfs/versions/<hash>/gtfs.zip
     r2://<bucket>/static_gtfs/fetches/date=YYYY-MM-DD/HHMMSSZ.json
 
 A fetch record says which version (``content_hash``) was downloaded when
@@ -15,11 +15,6 @@ cannot answer that.
 
 ``<hash>`` is a SHA-256 over the zip's file members (name, length, bytes, in
 name order); :func:`content_hash` must match ``data_ingestion.static_gtfs``.
-
-Fetch records are listed with DuckDB, but version files are downloaded with
-the S3 API (``boto3``): DuckDB's ``read_blob`` and ``read_text`` return a
-``content`` column, which collides with the hive-style ``content=<hash>``
-directory and fails with an internal error (DuckDB 2.0).
 """
 
 from __future__ import annotations
@@ -173,6 +168,7 @@ def download_archived_static_gtfs(
     cache_dir: str | Path,
     *,
     env_file: str | Path | None = None,
+    con=None,
     root: str | None = None,
 ) -> Path:
     """Fetch one archived version into a local, verified cache directory.
@@ -184,9 +180,7 @@ def download_archived_static_gtfs(
     cache_dir : str or pathlib.Path
         Parent cache directory, conventionally ``data/static_gtfs_cache``.
         The version is stored in ``archived/<digest>/``.
-    env_file : str or pathlib.Path or None, optional
-        Settings file holding the ``R2_*`` credentials.
-    root : str or None, optional
+    env_file, con, root
         As for :func:`list_static_gtfs_fetches`.
 
     Returns
@@ -203,9 +197,17 @@ def download_archived_static_gtfs(
     """
     snapshot = Path(cache_dir) / "archived" / digest
     if not snapshot.exists():
-        payload = _read_object(
-            root, f"{STATIC_PREFIX}/versions/content={digest}/gtfs.zip", env_file
-        )
+        con, root, owned = _open(con, root, env_file)
+        try:
+            uri = f"{root}/{STATIC_PREFIX}/versions/{digest}/gtfs.zip"
+            payload = bytes(
+                con.execute(
+                    f"SELECT content FROM read_blob({_sql_literal(uri)})"
+                ).fetchone()[0]
+            )
+        finally:
+            if owned:
+                con.close()
         files = _verified_members(payload, digest)
         snapshot.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".gtfs-archive-", dir=snapshot.parent) as tmp:
@@ -261,7 +263,7 @@ def get_static_gtfs_as_of(
             list_static_gtfs_fetches(con=con, root=root), as_of
         )
         directory = download_archived_static_gtfs(
-            fetch["content_hash"], cache_dir, env_file=env_file, root=root
+            fetch["content_hash"], cache_dir, con=con, root=root
         )
     finally:
         if owned:
@@ -338,7 +340,7 @@ def get_archived_service_dates(
                 digest = fetch["content_hash"]
                 if digest not in calendars:
                     directory = download_archived_static_gtfs(
-                        digest, cache_dir, env_file=env_file, root=root
+                        digest, cache_dir, con=con, root=root
                     )
                     calendars[digest] = _service_calendar(directory)
                 _, covered_from, covered_to = calendars[digest]
@@ -396,24 +398,6 @@ def _open(con, root: str | None, env_file):
         return con, f"r2://{read_r2_settings(env_file)['bucket']}", False
     opened, bucket = connect_r2_archive(env_file)
     return opened, f"r2://{bucket}", True
-
-
-def _read_object(root: str | None, key: str, env_file) -> bytes:
-    """Read one archived object from R2 (S3 API) or from a local root."""
-    if root is not None and not root.startswith("r2://"):
-        return (Path(root) / key).read_bytes()
-    import boto3  # pylint: disable=import-outside-toplevel
-
-    settings = read_r2_settings(env_file)
-    bucket = settings["bucket"] if root is None else root.removeprefix("r2://")
-    client = boto3.client(
-        "s3",
-        endpoint_url=f"https://{settings['account_id']}.r2.cloudflarestorage.com",
-        aws_access_key_id=settings["access_key_id"],
-        aws_secret_access_key=settings["secret_access_key"],
-        region_name="auto",
-    )
-    return client.get_object(Bucket=bucket, Key=key)["Body"].read()
 
 
 def _verified_members(payload: bytes, digest: str) -> dict[str, bytes]:

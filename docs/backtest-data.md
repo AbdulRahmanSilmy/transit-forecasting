@@ -141,10 +141,12 @@ Limits:
   `202610220` happened at an unknown date in that gap, so dates in it are
   served from `202609090`.
 
-Archived zips are downloaded through the S3 API (`boto3`), not DuckDB. DuckDB
-2.0's `read_blob` and `read_text` crash with an internal error on these files,
-because their `content` column collides with the `content=<hash>` folder name
-in the archive paths.
+Version files sit at `static_gtfs/versions/<hash>/`, so DuckDB can read them
+directly, e.g. `SELECT content FROM read_blob('r2://<bucket>/static_gtfs/versions/<hash>/gtfs.zip')`.
+Avoid `key=value` folder names under this prefix. DuckDB 2.0 turns `content=`
+into a `content` column, which collides with the one `read_blob` and
+`read_text` return and crashes them. The archive used that layout until
+2026-12-08.
 
 ### Ad hoc reads
 

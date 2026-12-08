@@ -46,7 +46,7 @@ class Archive:
     def add(self, fetched_at: str, tables: dict[str, bytes], feed_version: str) -> str:
         data = _zip(tables)
         digest = _digest(data)
-        version = self.root / f"static_gtfs/versions/content={digest}"
+        version = self.root / f"static_gtfs/versions/{digest}"
         version.mkdir(parents=True, exist_ok=True)
         (version / "gtfs.zip").write_bytes(data)
         when = pd.Timestamp(fetched_at)
@@ -134,7 +134,7 @@ def test_get_as_of_downloads_verifies_and_reuses_cache(
         "source": "nightly",
     }
     # The cached copy is used without reading the archive again.
-    zip_path = store.root / f"static_gtfs/versions/content={digest}/gtfs.zip"
+    zip_path = store.root / f"static_gtfs/versions/{digest}/gtfs.zip"
     zip_path.unlink()
     root = {"root": str(store.root)}
     assert archive.download_archived_static_gtfs(digest, cache, **root) == directory
@@ -145,7 +145,7 @@ def test_get_as_of_downloads_verifies_and_reuses_cache(
 
 def test_download_rejects_wrong_content(store: Archive, tmp_path: Path) -> None:
     digest = store.add("2026-12-05T10:00:00+00:00", _tables(["20261205"]), "a")
-    zip_path = store.root / f"static_gtfs/versions/content={digest}/gtfs.zip"
+    zip_path = store.root / f"static_gtfs/versions/{digest}/gtfs.zip"
     zip_path.write_bytes(_zip(_tables(["20261206"])))
 
     with pytest.raises(ValueError, match="content hash"):
@@ -158,7 +158,7 @@ def test_download_rejects_wrong_content(store: Archive, tmp_path: Path) -> None:
 def test_download_rejects_member_paths(store: Archive, tmp_path: Path) -> None:
     data = _zip({**_tables(["20261205"]), "../evil.txt": b"x"})
     digest = _digest(data)
-    version = store.root / f"static_gtfs/versions/content={digest}"
+    version = store.root / f"static_gtfs/versions/{digest}"
     version.mkdir(parents=True)
     (version / "gtfs.zip").write_bytes(data)
 
