@@ -46,7 +46,14 @@ text should be read before borrowing a detail.
   of current and historical (Rice & van Zwet), and a gradient-boosted residual
   model with real-time features. Several studies find simple methods hard to
   beat (Sinn et al. 2012; Rice & van Zwet 2004; BusTr 2020's emphasis on
-  feature choice over architecture).
+  feature choice over architecture). Transit app's production model is a
+  historical model with a recency-weighted override per stop-to-stop link
+  (section 3.7).
+- **Score the way the industry does, too.** The ETA Accuracy Benchmark
+  (Transit, Swiftly and others, 2024) counts a prediction as accurate if the
+  bus arrives inside an asymmetric window that narrows as the bus approaches.
+  It can score Transit BC's feed directly. Its early-is-worse asymmetry means
+  the charter must choose between it and MAE as the deciding loss.
 
 My recommendation is in [section 5](#5-recommendation-for-the-study).
 
@@ -238,11 +245,75 @@ whether the Bayesian structure adds anything.
 - **Petersen et al. (2021):** prediction intervals at 80/90/95% for horizons up
   to 45 min, used for transfer holding decisions.
 
+### 3.7 Industry practice: Transit app's predictions and the ETA Accuracy Benchmark
+
+Two practitioner sources from Transit (the trip-planning app), read in full.
+They are company posts, not peer-reviewed, so treat their accuracy claims as
+marketing; the method and the metric are the useful parts.
+
+**Method (Transit 2021, "better predictions").** Transit runs its own ETA model
+alongside agency feeds in 25+ cities (piloted in Montreal):
+
+- A **historical model per stop and line**, fitted to minimise the difference
+  between predicted and actual arrival.
+- A **recency override**: "When we have transit data from the last few hours
+  … our model uses that data in lieu of historical predictions." It keeps
+  stop-to-stop travel times (a→b, b→c, …) from recent buses and predicts with
+  "a weighted average — where the recorded travel times from more recent
+  trips carry more weight." That is the per-segment, recency-weighted "current
+  status" estimate (R2 below), used in production. It doesn't blend with
+  history, it replaces it, so it has none of the decay towards the prior that
+  Rice & van Zwet or a mean-reverting filter give.
+- A **jitter penalty**: training also penalised predictions that jump around
+  between updates (their example: 5, 3, 8, 3, 10 min). Riders notice
+  instability as much as error.
+- **Per-line source selection**: they show whichever is better, their model or
+  the agency's, and only badge their own where it is more than 20% more
+  accurate. They report their model "very rarely" loses to the agency's on a
+  line, and the subtitle claims up to 80% more accuracy.
+- Failure modes they name: poor real-time vehicle locations, long idling at
+  the first stop, and long mid-route dwells. These are our $d_0$ and
+  `stop_hold` problems.
+
+**Metric (ETA Accuracy Benchmark, 2024).** An industry definition backed by
+Transit, Swiftly, Ito World, Cambridge Systematics, Cal-ITP, MBTA, RTD and
+others, based on a method IBI Group developed for RTD Denver. Predictions are
+sampled repeatedly from GTFS-RT. Each is put in a bucket by **time from the
+sample to the actual arrival**, and counted accurate if the actual arrival
+falls in an **asymmetric** window around the prediction (early arrivals are
+penalised more, because riders miss the bus):
+
+| Time to actual arrival | Accurate if the bus arrives between |
+|---|---|
+| 0–3 min | 30 s early and 1.5 min late |
+| 3–6 min | 1 min early and 2.5 min late |
+| 6–10 min | 1 min early and 3.5 min late |
+| 10–15 min | 1.5 min early and 4.5 min late |
+
+Buckets include their start and exclude their end; windows include both
+edges. Accuracy is the share of accurate predictions per bucket, and the
+overall score is the **unweighted mean of the four buckets**, which gives the
+short buckets more weight.
+
+*Fit for us:*
+
+- The benchmark is a ready-made, industry-comparable **secondary metric**,
+  and it can score Transit BC's feed directly. Our trip-update tables are
+  change logs, so the prediction in force at a sample time is the latest row
+  at or before it ([gtfs-rt-data.md](gtfs-rt-data.md)).
+- It stops at 15 min. Longer leads, where the recurring prior matters, need
+  our own buckets (e.g. 15–30, 30–60, 60–150 min) with MAE.
+- Its asymmetry conflicts with our MAE-based scoring. Under an asymmetric
+  loss, the best point forecast is a **lower quantile**, slightly earlier than
+  the median. A model tuned for MAE and one tuned for the benchmark will
+  differ, so the charter should name which one decides.
+
 ## 4. Comparison
 
 | Approach | What gets updated | Skew / incidents | Data needed | Fits our chain | Effort |
 |---|---|---|---|---|---|
 | Current status (latest probe) | Nothing, it replaces the prior | No | Minimal | Yes | Very low |
+| Recency-weighted override (Transit app) | Nothing, recent trips replace history | Partly (averaging) | Minimal | Yes, per segment | Very low |
 | Rice & van Zwet blend | Point forecast, weights by lead | Partly (via fit) | Moderate | Yes, per segment | Low |
 | Kalman filter / DLM on log residual | Latent segment state | Gaussian; adaptive noise helps | Moderate | Yes; holds via Monte Carlo | Medium |
 | Robust / switching DLM, Student-t | Latent state + regime | **Yes** | Moderate | Yes | Medium–high |
@@ -260,7 +331,7 @@ earn its place**, in the style of the recurring study's B0–B3:
 |---|---|---|
 | R0 | Transit BC's latest estimate published at or before $t$ | The target to beat at every lead |
 | R1 | Recurring chain (E018 candidate) re-anchored at the bus's observed delay at its last stop | How much does re-anchoring alone give? (The literature suggests most of the short-lead gain) |
-| R2 | R1 with each segment's latest probe traversal ("current status") | Is raw real-time information useful, and up to what lead? |
+| R2 | R1 with each segment's recent probe traversals in place of the recurring estimate: the latest one, or a recency-weighted average over the last few hours (Transit app's override) | Is raw real-time information useful, and up to what lead? |
 | R3 | Rice & van Zwet blend of R1 and R2, weights by lead and hour | The cheap empirical-Bayes answer |
 | C1 | Kalman / DLM on log residuals, mean-reverting AR(1) in time, adjacent-segment correlation, mean-unbiased retransform | Your Bayesian proposal |
 | C2 | C1 with a Student-t or two-regime (normal / incident) likelihood | Does robustness pay on incident days? |
@@ -288,6 +359,12 @@ Evidence from the literature for each design choice:
   publication, and score by lead-time bin against R0 **at the same time**. If
   C1 or C2 is the candidate, add a probabilistic score (CRPS, interval
   coverage); otherwise a Bayesian model's main advantage goes unmeasured.
+- **Report the ETA Accuracy Benchmark and jitter alongside MAE.** The
+  benchmark scores leads up to 15 min the way the industry does, Transit BC's
+  feed included (section 3.7). Jitter (e.g. mean absolute change between
+  consecutive forecasts for the same stop visit) catches the instability that
+  an un-smoothed "current status" forecast like R2 tends to have, and that a
+  filter like C1 smooths out.
 
 Open questions to settle with the owner in the charter:
 
@@ -302,6 +379,10 @@ Open questions to settle with the owner in the charter:
    deferred it here. The literature reviewed doesn't treat it directly, so it
    needs its own exploration. One hypothesis: the same vehicle's lateness on its
    previous trip (from vehicle positions) predicts the next departure.
+5. **Which loss decides.** Symmetric MAE (as in the recurring study) or the
+   ETA Accuracy Benchmark's asymmetric windows? Under the benchmark, the best
+   point forecast leans early, so the choice changes what the models are tuned
+   for.
 
 ## References
 
@@ -332,6 +413,8 @@ Open questions to settle with the owner in the charter:
 | Shalaby, A. & Farhan, A. (2004). Prediction model of bus arrival and departure times using AVL and APC data. *Journal of Public Transportation* 7(1), 41–61. [USF](https://digitalcommons.usf.edu/jpt/vol7/iss1/3) | |
 | Sinn, M., Yoon, J. W., Calabrese, F. & Bouillet, E. (2012). Predicting arrival times of buses using real-time GPS measurements. *IEEE ITSC 2012*. [DOI](https://doi.org/10.1109/ITSC.2012.6338767) | |
 | Sun et al. (2025). Real-time bus travel time prediction and reliability quantification: A hybrid Markov model. [arXiv:2503.05907](https://arxiv.org/abs/2503.05907) | Preprint; confirm the author list |
+| Transit (2021, Oct 28). Public transit ETAs are often fantastically wrong. Is there a more reliable way to predict the bus? [Transit blog](https://blog.transitapp.com/better-predictions/) | Company post; accuracy claims not independently verified |
+| Transit (2024, Apr 11). How on-target is that ETA, really? Now there's a way to know. [Transit blog](https://blog.transitapp.com/how-on-target-is-that-eta-really-now-theres-a-way-to-know/); spec: [ETA Accuracy Benchmark](https://github.com/TransitApp/ETA-Accuracy-Benchmark) | |
 | van Hinsbergen, C. P. I. J., van Lint, J. W. C. & van Zuylen, H. J. (2009). Bayesian committee of neural networks to predict travel times with confidence intervals. *Transportation Research Part C* 17(5), 498–509. [TU Delft](https://repository.tudelft.nl/record/uuid:6bce5840-ce22-468e-b9bf-ed5e007881ad) | |
 | Woodard, D. et al. (2017). Predicting travel time reliability using mobile phone GPS data. *Transportation Research Part C* 75, 30–44. [PDF](https://www.erichorvitz.com/travel_time_variance.pdf) | |
 | Yu, B., Lam, W. H. K. & Tam, M. L. (2011). Bus arrival time prediction at bus stop with multiple routes. *Transportation Research Part C* 19(6), 1157–1170. [PolyU](https://research.polyu.edu.hk/en/publications/bus-arrival-time-prediction-at-bus-stop-with-multiple-routes/) | |
