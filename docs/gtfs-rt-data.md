@@ -87,9 +87,9 @@ Times are naive `TIMESTAMP` values. **Every time column is UTC except
 - **Journey (dated trip):** `trip_id` + `trip_start_timestamp`. The study
   harness writes this as `trip_instance_key = "<trip_id>|<start descriptor>"`.
 - **Stop visit:** a journey plus `stop_sequence`.
-- **Final report:** a visit's last published row. After the bus has passed,
-  this is the feed's record of what happened and is used as truth (with the
-  caveats below).
+- **Final report:** a visit's last published row. It is used as truth (with the
+  caveats below), but it is often the feed's last prediction, not a record made
+  after the bus has passed.
 - **Origin publication:** a journey's first published row, about 150 minutes
   before arrival. This is Transit BC's earliest estimate.
 - **Trip updates ↔ vehicle positions:** match on `trip_id` +
@@ -124,6 +124,10 @@ Check this list before trusting any result built on the raw tables.
 |---|---|---|---|
 | **Stale final reports.** The feed sometimes stops updating a stop long before the bus reaches it, so the final report is an old prediction, often a 0 s schedule-only estimate | About 3% of route-97 direction-0 visits have a final report published more than 10 min before the arrival it reports. Scored as truth, they make Transit BC look perfect | The hwy97 harness excludes them as `stale_final_report`; at stops 2–14 none of the checked cases matched vehicle positions | [#12](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/12) |
 | **On-time first-stop departures look stale.** The feed leaves an on-time first-stop departure at its 0 s origin estimate | Looks like the stale case above, but 91% are within 60 s of vehicle positions | The harness keeps them for first-link training (E010) | [#12](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/12) |
+| **Most final reports are predictions.** On route 97 direction 0, 65% of fresh final reports were published before the arrival they give, nearly all within 2 min of it | Close to arrival, Transit BC's estimate is sometimes the final report itself (13% of the time at 0–3 min; 45% at UBCO), so scoring it against that report gives it zero error | Score forecasts made less than about 6 min ahead against vehicle positions; see [below](#how-good-is-the-final-report-as-truth) | [#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67) |
+| **Queensway Exchange arrivals are recorded early.** The feed records arrival about 170 m before Bay B (stop `102853`); at other stops the bus is within about 30 m | Final arrivals there are about 20 s earlier than the bus stopping. Vehicle positions can be early too: in about a quarter of visits the first `STOPPED_AT` ping is still more than 50 m from the bay | Not corrected; report the stop separately in short-horizon scores | [#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67) |
+| **No vehicle arrival at the last stop.** The trip's last ping is about 220 m short of UBCO (stop `140102`) and never `STOPPED_AT` | Arrivals at UBCO can't be measured from the trip's own pings | `vehicle_stop_times` returns `not_reached` | [#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67) |
+| **Vehicle stop sequences sometimes jump.** `current_stop_sequence` can skip stops, or move on and come back, while the bus is kilometres away | The first ping past a stop is then not an arrival (about 30 of 36,000 route-97 visits, but half of the differences over 60 s) | `vehicle_stop_times` marks these `sequence_jump` or `contradicted` and gives no time | [#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67) |
 | **Untracked journeys.** Every final arrival and departure delay is exactly 0 s | Schedule-only data, not observations; 93 of 3,336 journeys from Sep 11 to Nov 10, 2026 | Excluded as `untracked_journey` | [#21](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/21) |
 | **Feed outage on 2026-11-01.** About one capture every 30 min, all schedule-only predictions, which also applied the old fall-back | The whole day is unusable | Excluded as untracked | [#13](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/13) |
 | **Missing start descriptor after midnight.** Until data_ingestion 0.4.1 (deployed 2026-11-27), trips whose GTFS `start_time` is `24:00:00` or later failed to parse, so `trip_start_timestamp` is stored as null in MySQL and in R2 | 3.2% of route-97 trip-update rows and 5.2% of vehicle rows (trips scheduled 00:00–03:00 local) had no dated journey | Ingestion now parses `start_date` + `start_time` as a duration. `get_backtest_dataset` fills older rows (`recover_trip_starts=True`, column `trip_start_recovered`): the descriptor is the local first-stop scheduled departure in the journey's earliest publication, and vehicle rows copy the nearest journey of the same trip. On blanked known descriptors this matches 99.8% of rows exactly; misses are journeys first seen mid-route (left null) and the 2026-11-01 outage, whose feed schedule is an hour off. Vehicle rows of trips with no trip updates stay null | [#36](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/36) |
@@ -146,6 +150,24 @@ the hwy97 development window ([#12](https://github.com/AbdulRahmanSilmy/transit-
 | Departures (n = 38,136) | 88% | 98% |
 
 Fresh final reports are a good proxy for what happened. Stale ones are not.
+
+[#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67) checked
+whether that is close enough for forecasts made minutes before arrival. It is
+from about 6 min ahead, but not in the last 3 min:
+
+- **Report age hardly matters up to 5 min:** 95–99% of arrivals are within 30 s
+  in every group. All 20 reports over 5 min old that vehicles could check (from
+  8 journeys) were wrong by more than 60 s.
+- **Scoring Transit BC's own estimates against vehicle arrivals** raises their
+  MAE by 10–15% at 0–3 min and 3–4% at 3–6 min, and changes it by less than 2%
+  further ahead.
+
+`forecasting.vehicle_stop_times` measures arrivals and departures from the two
+pings around each event. Their midpoint is about 4 s early for arrivals, because
+the bus is usually still about 100 m away at the first ping.
+`position_arrival_times` corrects for that with distance and speed. These times
+are not fully independent of the final report: when a report is published after
+the arrival, its time often equals a ping's `timestamp`.
 
 ## Glossary
 
