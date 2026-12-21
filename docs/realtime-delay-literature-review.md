@@ -12,6 +12,12 @@ prediction at short horizons. This review asks which published approaches
 best combine a **recurring (historical) estimate** with **live observations**,
 and whether a Bayesian prior-to-posterior update is the right frame.
 
+**Scope: Route 97 buses only.** Live observations come from the target bus and
+from earlier Route 97 buses in the same direction, in line with the project's
+[one-route-first scope](../README.md#scope-one-route-first-general-design).
+Using buses from other routes that share a road segment is future work
+([section 6](#6-future-work-probes-from-other-routes)).
+
 Written 2026-12-07. Most sources were checked at abstract level; the
 "Read before relying on it" column in the reference list says where the full
 text should be read before borrowing a detail.
@@ -34,8 +40,8 @@ text should be read before borrowing a detail.
   that depend on the lead time (Rice & van Zwet 2004).
 - **Three refinements of your proposal are well supported:**
   1. Update a latent **per-segment congestion state** (the residual from the
-     recurring forecast), observed through *other* buses' recent traversals,
-     not the target bus's own traversal.
+     recurring forecast), observed through the recent traversals of *earlier
+     Route 97 buses*, not the target bus's own traversal.
   2. Use a **robust or regime-switching likelihood** (Student-t, or a normal vs
      incident switch). Gaussian updates are pulled hard by single outliers, and
      incidents are exactly what this study is for.
@@ -64,15 +70,15 @@ The approach should be chosen for the data, so this is the starting point.
 | Signal | Where | Notes |
 |---|---|---|
 | The target bus's own progress | Vehicle positions (~15 s), trip updates | Gives the observed delay at the last stop passed. This turns $d_0$ into an observation once the bus departs, and makes $d_{\text{now}}$ the anchor for the remaining chain |
-| Preceding buses on Route 97, same direction | Same feeds | The main probes of current segment conditions. One weekday calendar in the latest cached static GTFS has **about 2–3 direction-0 trips per hour** |
-| Route 98 buses on shared links | Same feeds | Route 98 shares **5 of the 13** direction-0 links, adding about 1–3 trips per hour there. Yu, Lam & Tam (2011) found multi-route probes beat single-route ones |
+| Preceding buses on Route 97, same direction | Same feeds | The only probes of current segment conditions in scope. One weekday calendar in the latest cached static GTFS has **about 2–3 direction-0 trips per hour** |
 | Transit BC's own updated estimate | Trip updates | Both a comparator and a candidate feature. A model may use it as input as long as only publications at or before the forecast time are used |
 | Incidents, closures | DriveBC Open511 API (`api.open511.gov.bc.ca/events`, no key), plus an annual historical archive back to 2006 | Not ingested today. The only external signal of non-recurring events on Hwy 97 |
 | Road traffic speeds | Commercial feeds only (Google, HERE, TomTom) | BusTr (Barnes et al. 2020) shows how much car traffic can say about buses, but this data isn't available to us |
 
-**Implication:** with a probe every 10–30 min, any segment's congestion
-estimate is usually 5–20 min old when used, and a bus reaching the far end of
-the route is 60+ min ahead. So the **decay of information with age and lead
+**Implication:** 2–3 trips an hour means a probe every 20–30 min. With even
+spacing, the latest traversal of a segment is 0–30 min old when used, 10–15 min
+on average, and older when a trip is late or missing. A bus reaching the far end
+of the route is 60+ min ahead. So the **decay of information with age and lead
 time** is the core modelling question, more than the choice of filter.
 
 ## 3. Families of approaches
@@ -205,7 +211,8 @@ existing chain propagates samples to delays.
 
 - **Yu, Lam & Tam (2011):** at stops served by several routes, models using
   running times from all routes beat single-route models (SVM best among SVM,
-  ANN, kNN and linear regression).
+  ANN, kNN and linear regression). Multi-route probes are out of scope for now
+  ([section 6](#6-future-work-probes-from-other-routes)).
 - **Sinn, Yoon, Calabrese & Bouillet (2012), Dublin:** non-parametric kernel
   regression on real-time GPS beat linear regression, kNN and a delay-based
   baseline. Simple, local methods do well.
@@ -331,7 +338,7 @@ earn its place**, in the style of the recurring study's B0–B3:
 |---|---|---|
 | R0 | Transit BC's latest estimate published at or before $t$ | The target to beat at every lead |
 | R1 | Recurring chain (E018 candidate) re-anchored at the bus's observed delay at its last stop | How much does re-anchoring alone give? (The literature suggests most of the short-lead gain) |
-| R2 | R1 with each segment's recent probe traversals in place of the recurring estimate: the latest one, or a recency-weighted average over the last few hours (Transit app's override) | Is raw real-time information useful, and up to what lead? |
+| R2 | R1 with each segment's recent Route 97 traversals in place of the recurring estimate: the latest one, or a recency-weighted average over the last few hours (Transit app's override) | Is raw real-time information useful, and up to what lead? |
 | R3 | Rice & van Zwet blend of R1 and R2, weights by lead and hour | The cheap empirical-Bayes answer |
 | C1 | Kalman / DLM on log residuals, mean-reverting AR(1) in time, adjacent-segment correlation, mean-unbiased retransform | Your Bayesian proposal |
 | C2 | C1 with a Student-t or two-regime (normal / incident) likelihood | Does robustness pay on incident days? |
@@ -344,11 +351,13 @@ Evidence from the literature for each design choice:
   position, so R1 isolates how much comes from that alone.
 - **Model the decay explicitly.** Fit $\rho(\Delta t)$ or $\beta(\text{lead})$
   from data (Achar et al.; Rice & van Zwet). The **autocorrelation of segment
-  residuals against the time gap between buses** is the single most informative
-  first plot. It says whether real-time data helps at 10, 30 or 90 min, and so
-  whether the study's horizon should be minutes or hours.
-- **Use other buses as probes, including Route 98** on the 5 shared links
-  (Yu, Lam & Tam).
+  residuals against the time gap between Route 97 buses** is the single most
+  informative first plot. It says whether real-time data still helps at 20, 40
+  or 90 min, and so whether the study's horizon should be minutes or hours. With
+  Route 97 buses alone, few gaps will be shorter than about 20 min.
+- **Use earlier Route 97 buses as the probes**, same direction only. Several
+  studies use the preceding bus's traversal and its age as the standard
+  real-time features (section 3.5).
 - **Robust likelihood.** Student-t or switching (Rodriguez-Deniz & Villani;
   Fei et al. 2013) rather than a Gaussian.
 - **Keep the chain and propagate samples** through `stop_hold`, so the dwell
@@ -383,6 +392,19 @@ Open questions to settle with the owner in the charter:
    ETA Accuracy Benchmark's asymmetric windows? Under the benchmark, the best
    point forecast leans early, so the choice changes what the models are tuned
    for.
+
+## 6. Future work: probes from other routes
+
+Out of scope for now: none of our forecasts in the ladder above (R1–R3, C1–C3)
+uses another route's buses. Kept here for when the study widens.
+
+- Route 98 shares **5 of the 13** direction-0 links and would add about 1–3
+  trips per hour there, so segment information on those links would be fresher.
+- Yu, Lam & Tam (2011) found that models using running times from all routes at
+  a shared stop beat single-route models.
+- The per-segment state in C1 would extend naturally: another route's traversal
+  is one more noisy observation of the same segment. Whether the two routes'
+  traversal times are comparable (stops served, dwell) would need checking first.
 
 ## References
 
