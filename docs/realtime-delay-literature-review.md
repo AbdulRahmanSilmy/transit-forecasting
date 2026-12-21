@@ -377,20 +377,20 @@ Evidence from the literature for each design choice:
   an un-smoothed "current status" forecast like R2 tends to have, and that a
   filter like C1 smooths out.
 
-Open questions to settle with the owner in the charter:
+Open questions to settle with the owner in the charter, each with its own issue:
 
-1. **Horizon.** Minutes-ahead (where real-time dominates) or the full 150 min
+1. **Horizon** ([#69](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/69)). Minutes-ahead (where real-time dominates) or the full 150 min
    (where it must hand back to the recurring prior)? The decay plot should
    decide this.
-2. **External data.** Ingest DriveBC Open511 events as an incident signal (a
+2. **External data** ([#66](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/66)). Ingest DriveBC Open511 events as an incident signal (a
    regime indicator for C2), or keep the study feed-only?
-3. **Truth for short leads.** The stale-final-report rule and position-based
-   arrivals (issue #12) matter more at short horizons, where errors are small.
-4. **Departure delay $d_0$ before the bus leaves.** The recurring study
+3. **Truth for short leads** ([#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67)). The stale-final-report rule and position-based
+   arrivals ([#12](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/12)) matter more at short horizons, where errors are small.
+4. **Departure delay $d_0$ before the bus leaves** ([#68](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/68)). The recurring study
    deferred it here. The literature reviewed doesn't treat it directly, so it
    needs its own exploration. One hypothesis: the same vehicle's lateness on its
    previous trip (from vehicle positions) predicts the next departure.
-5. **Which loss decides.** Symmetric MAE (as in the recurring study) or the
+5. **Which loss decides** ([#70](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/70)). Symmetric MAE (as in the recurring study) or the
    ETA Accuracy Benchmark's asymmetric windows? Under the benchmark, the best
    point forecast leans early, so the choice changes what the models are tuned
    for.
