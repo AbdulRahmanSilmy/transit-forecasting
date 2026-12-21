@@ -70,15 +70,17 @@ The approach should be chosen for the data, so this is the starting point.
 | Signal | Where | Notes |
 |---|---|---|
 | The target bus's own progress | Vehicle positions (~15 s), trip updates | Gives the observed delay at the last stop passed. This turns $d_0$ into an observation once the bus departs, and makes $d_{\text{now}}$ the anchor for the remaining chain |
-| Preceding buses on Route 97, same direction | Same feeds | The only probes of current segment conditions in scope. One weekday calendar in the latest cached static GTFS has **about 2–3 direction-0 trips per hour** |
+| Preceding buses on Route 97, same direction | Same feeds | The only probes of current segment conditions in scope. **About 4 direction-0 trips per hour on weekdays (7:00–18:00), 2–3 on weekday evenings and 2 at weekends.** Weekday service combines two `service_id` calendars, so count both |
 | Transit BC's own updated estimate | Trip updates | Both a comparator and a candidate feature. A model may use it as input as long as only publications at or before the forecast time are used |
 | Incidents, closures | DriveBC Open511 API (`api.open511.gov.bc.ca/events`, no key), plus an annual historical archive back to 2006 | Not ingested today. The only external signal of non-recurring events on Hwy 97 |
 | Road traffic speeds | Commercial feeds only (Google, HERE, TomTom) | BusTr (Barnes et al. 2020) shows how much car traffic can say about buses, but this data isn't available to us |
 
-**Implication:** 2–3 trips an hour means a probe every 20–30 min. With even
-spacing, the latest traversal of a segment is 0–30 min old when used, 10–15 min
-on average, and older when a trip is late or missing. A bus reaching the far end
-of the route is 60+ min ahead. So the **decay of information with age and lead
+**Implication:** observed Route 97 buses (2026-09-11 to 11-10) pass a stop about
+15 min apart on weekdays from 7:00 to 18:00, 21 min apart at other weekday hours
+and 30 min apart on weekend days. At a random moment the latest traversal of a
+segment is therefore about 9, 11 and 16 min old on average. A bus that has just
+left the first stop is up to about an hour from the last one (planned run time:
+median 47 min, maximum 60). So the **decay of information with age and lead
 time** is the core modelling question, more than the choice of filter.
 
 ## 3. Families of approaches
@@ -352,9 +354,9 @@ Evidence from the literature for each design choice:
 - **Model the decay explicitly.** Fit $\rho(\Delta t)$ or $\beta(\text{lead})$
   from data (Achar et al.; Rice & van Zwet). The **autocorrelation of segment
   residuals against the time gap between Route 97 buses** is the single most
-  informative first plot. It says whether real-time data still helps at 20, 40
+  informative first plot. It says whether real-time data still helps at 15, 45
   or 90 min, and so whether the study's horizon should be minutes or hours. With
-  Route 97 buses alone, few gaps will be shorter than about 20 min.
+  Route 97 buses alone, few gaps are shorter than about 10 min.
 - **Use earlier Route 97 buses as the probes**, same direction only. Several
   studies use the preceding bus's traversal and its age as the standard
   real-time features (section 3.5).
