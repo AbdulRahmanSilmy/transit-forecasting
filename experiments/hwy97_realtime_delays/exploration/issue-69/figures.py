@@ -232,7 +232,7 @@ def own_delay_error(read) -> tuple[go.Figure, str]:
     return (
         style(
             fig,
-            "A bus's own delay halves the error 5-10 min ahead; past 40 min it mostly fixes a steady bias",
+            "A bus's own delay halves the error 5-10 min ahead; past 35 min it removes about 10%",
             f"Descriptive, not a scored forecast. {t['n'].sum():,} (stop, earlier moment) rows after departure; labels: change from recurring alone.<br>{WINDOW}.",
         ),
         "How long does the bus's own delay error, carried forward, beat the recurring forecast alone?",
