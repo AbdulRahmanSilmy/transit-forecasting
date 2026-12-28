@@ -85,6 +85,11 @@
   review comment is unanswered. Say in the PR which rule above allows the merge, and tell the
   owner afterwards.
 - An owner's request to merge a specific PR, or to wait for them, overrides this section.
+- A Claude Code hook ([.claude/hooks/owner_review_guard.py](.claude/hooks/owner_review_guard.py))
+  asks the owner before a merge that touches their files, and before a locked-test run. It matches
+  commands by their text, so the rules here still apply where it stays silent. Never reword a
+  command to avoid it. If the file rules above change, change the hook and its tests
+  (`conda run -n transit_env python -m pytest .claude/hooks/tests -q`) too.
 
 ## Notes
 - Add future guidelines here.
