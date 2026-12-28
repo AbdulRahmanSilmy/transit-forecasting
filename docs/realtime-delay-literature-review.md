@@ -386,6 +386,12 @@ Open questions to settle with the owner in the charter, each with its own issue:
    regime indicator for C2), or keep the study feed-only?
 3. **Truth for short leads** ([#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67)). The stale-final-report rule and position-based
    arrivals ([#12](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/12)) matter more at short horizons, where errors are small.
+   **Decided (owner, 2026-12-27):** the true arrival comes from vehicle positions,
+   placed between the two pings by the bus's distance and speed. From 6 min
+   ahead, a final report at most 5 min old fills in where there is no vehicle
+   arrival. Under 6 min there is no fallback, so UBCO, the last stop, has no
+   score there for now. The final report made Transit BC's error look 10–15%
+   lower at 0–3 min.
 4. **Departure delay $d_0$ before the bus leaves** ([#68](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/68)). The recurring study
    deferred it here. The literature reviewed doesn't treat it directly, so it
    needs its own exploration. One hypothesis: the same vehicle's lateness on its
