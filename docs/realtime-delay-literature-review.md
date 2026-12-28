@@ -382,6 +382,9 @@ Open questions to settle with the owner in the charter, each with its own issue:
 1. **Horizon** ([#69](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/69)). Minutes-ahead (where real-time dominates) or the full 150 min
    (where it must hand back to the recurring prior)? The decay plot should
    decide this.
+   **Decided for now (owner, 2026-12-27):** from departure to the last stop, up to
+   about 60 min ahead. Stops whose bus hasn't left yet get the recurring forecast
+   and are reported separately.
 2. **External data** ([#66](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/66)). Ingest DriveBC Open511 events as an incident signal (a
    regime indicator for C2), or keep the study feed-only?
 3. **Truth for short leads** ([#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67)). The stale-final-report rule and position-based
