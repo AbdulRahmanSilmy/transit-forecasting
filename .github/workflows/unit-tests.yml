@@ -58,3 +58,7 @@ jobs:
           cache-dependency-path: data_ingestion/pyproject.toml
       - run: python -m pip install -e ".[archive,test]" "tzdata>=2026.1"
       - run: python -m pytest tests/unit -q
+      # Here, not in a job of its own, so a required check covers the hooks.
+      - name: Test the Claude Code hooks
+        working-directory: .
+        run: python -m pytest .claude/hooks/tests -q
