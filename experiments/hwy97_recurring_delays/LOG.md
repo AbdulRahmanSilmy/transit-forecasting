@@ -587,11 +587,14 @@ Links: issue numbers open the GitHub issue, whose **Experiment runs** section li
 ### E0NN: <short title>
 
 - Hypothesis: H?
+- Gain estimate: <the most this could improve the deciding score, and how it was estimated; or why it can't be>
+- Owner's guess: <their words, given before the scored run; or none given / not asked>
 - Prediction before running: <expected direction and size>
 - Change: <what code/config changed>
 - Git: [<hash>](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/<hash>)   MLflow run: [<run_id>](http://127.0.0.1:5000/#/experiments/1/runs/<run_id>)
 - Results (dev folds): MAE per method; Δ vs B0 with CI; Δ vs best baseline; per-fold spread
 - Sanity checks: leakage assertions passed? shuffled control? identical row counts?
+- Predictions vs result: <held or failed; whose was closer, if the owner guessed>
 - Verdict: keep / discard / refine / inconclusive
 - Next: <what this suggests>
 -->

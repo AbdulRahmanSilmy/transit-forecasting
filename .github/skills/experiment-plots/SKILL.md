@@ -9,7 +9,7 @@ Exploration is a loop, not a batch. Each plot answers **one** question, and what
 
 ## When
 
-- **Research loop, step 2 (Explore)**: after picking the ticket and before writing the prediction. The prediction and the design of the change should follow from what the plots showed.
+- **Research loop, step 4 (Explore)**: after picking the ticket and before writing the prediction. The prediction and the design of the change should follow from what the plots showed.
 - **Any diagnostic** (truth checks, data defects, surprising results), even without a scored run.
 
 ## Data rules
@@ -64,7 +64,7 @@ Mark **2–4** figures `key=True`: the ones that explain the decision. Typically
 At hand-off:
 
 1. `session.export_key_figures(REPO / "experiments/<study>/figures/<log_id>")`, commit them with the experiment's docs, and merge as usual.
-2. Embed them in the ticket hand-off comment with commit-pinned raw URLs, which keep working after the branch is deleted:
+2. Embed them in the ticket hand-off comment (the clearest one in the short summary at the top, the rest under **Details**) with commit-pinned raw URLs, which keep working after the branch is deleted:
    `![caption](https://raw.githubusercontent.com/AbdulRahmanSilmy/transit-forecasting/<commit>/experiments/<study>/figures/<log_id>/<file>.png)`
    Give each a one-line caption saying what to see. Link the full exploration run in MLflow for the rest.
 3. In the LOG entry, add the exploration run ID (linked) and embed the same key figures with relative paths (`figures/<log_id>/<file>.png`).

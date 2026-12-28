@@ -9,14 +9,14 @@ The software loop works because tests give a fast, objective pass/fail. Data sci
 ## The loop
 
 1. **Hypothesis** — a specific, falsifiable claim (e.g. "harmonic time-of-day terms cut segment 4 MAE at 10–30 min horizons").
-2. **Plan** — the smallest experiment that could falsify it, plus the expected effect size.
+2. **Plan** — the smallest experiment that could falsify it, plus the expected effect size. First estimate the most the idea could gain; if that's tiny, ask before building it.
 3. **Implement** — code in the package, not throwaway notebook cells.
 4. **Run** — the frozen evaluation harness, with fixed seeds and splits.
 5. **Evaluate** — against baselines, with uncertainty (folds/bootstrap), plus diagnostics.
-6. **Record** — one entry in the experiment log: hypothesis, change, numbers, verdict.
+6. **Record** — one entry in the experiment log: hypothesis, change, numbers, verdict. The hand-off to the owner starts with a short summary: the finding, one figure, the strongest reason to doubt it and the decision needed.
 7. **Decide** — keep / discard / refine, then on to the next hypothesis.
 
-Steps 4–6 are fixed infrastructure the agent uses but doesn't change. Steps 1, 2 and 7 are where human judgement matters most.
+Steps 4–6 are fixed infrastructure the agent uses but doesn't change. Steps 1, 2 and 7 are where human judgement matters most. For hypotheses about how buses, drivers, passengers or traffic behave, the agent asks for the owner's guess before giving its own prediction, and logs both. The guess is optional and never holds up the work.
 
 ## What replaces the test suite
 
