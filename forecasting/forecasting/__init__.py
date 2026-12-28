@@ -129,8 +129,15 @@ from .trip_updates import (
     get_stop_delay_horizons,
     get_trip_updates_for_trip,
 )
+from .vehicle_stop_times import (
+    combine_arrival_times,
+    position_arrival_times,
+    vehicle_stop_times,
+)
 
 __all__ = [
+    "combine_arrival_times",
+    "position_arrival_times",
     "fill_missing_trip_starts",
     "fill_missing_vehicle_trip_starts",
     "journey_timetable_offsets",
@@ -225,4 +232,5 @@ __all__ = [
     "summarize_stop_congestion_signal",
     "segment_delay_metrics",
     "summarize_segment_delay_uplift",
+    "vehicle_stop_times",
 ]
