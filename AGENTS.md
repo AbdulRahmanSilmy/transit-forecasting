@@ -24,6 +24,9 @@
 	- `cd forecasting && conda run -n transit_env python -m pytest tests/unit -q`
 	- `cd data_ingestion && conda run -n transit_env python -m pytest tests/unit -q`
 - MySQL integration tests (Docker): `cd data_ingestion && ./run_integration_tests.sh`
+- CI ([.github/workflows/unit-tests.yml](.github/workflows/unit-tests.yml)) runs both unit test
+  suites on every PR into `main`. It doesn't run the MySQL integration tests: run those yourself
+  when MySQL behaviour changes.
 - Use `python -m pytest`, not bare `pytest`. `transit_env` has `data_ingestion` and
   `forecasting` installed in editable mode, pointing at the main checkout. `python -m`
   puts the current directory first on the import path, so tests run against the code
@@ -61,6 +64,27 @@
 - Never load, score or plot a study's locked-test period unless the owner explicitly approves it.
 - Log every scored run in `LOG.md`, including negative and inconclusive results.
 - Branch off `main` and open PRs into `main`; there is no long-lived integration branch. Links in issues and docs point at `main` (`blob/main/...`) or at a commit, never at a feature branch, because branches are deleted after merging.
+
+## Merging Pull Requests
+- **An agent may merge its own PR without asking** only if both CI checks pass on the latest
+  commit and *every* change in it is one of these:
+  - typos, formatting, broken links or clearer wording in READMEs and `docs/`, without changing
+    a number, a result or what an instruction means;
+  - operations docs brought in line with how the service already runs;
+  - new unit tests, without changing existing tests or any other code.
+- **The owner reviews and merges everything else.** In particular: scoring code and the other
+  files a study's `HARNESS.md` protects, `config.json`, `HARNESS.md`, `RESEARCH.md`, `LOG.md`,
+  model code, data ingestion, archiving and deletion, dependencies, `AGENTS.md`,
+  `docs/agent-research-loop.md`, skills, hooks and `.github/`. If a PR mixes both kinds, or you
+  aren't sure, it's the owner's.
+- **Recompute before asking for review** any number that decides whether to keep an idea or that
+  appears in a README. Use separate code that doesn't reuse the original calculation, and put both
+  results in the PR. Unit tests can't catch a wrong conclusion.
+- Before merging, check the full file list (`gh pr diff --name-only`) and wait for CI
+  (`gh pr checks --watch`). Never merge with a failed, missing or skipped check, or while a
+  review comment is unanswered. Say in the PR which rule above allows the merge, and tell the
+  owner afterwards.
+- An owner's request to merge a specific PR, or to wait for them, overrides this section.
 
 ## Notes
 - Add future guidelines here.

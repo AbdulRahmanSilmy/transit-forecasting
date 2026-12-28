@@ -1,0 +1,60 @@
+name: Unit tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unit-tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Use the time zones from the tzdata package, not the runner's own copy.
+  # A copy older than 2026a gets BC's permanent UTC-7 wrong (issue #13).
+  PYTHONTZPATH: ""
+
+# No path filters: these checks are meant to be required, and a required check
+# that is skipped by a path filter blocks the pull request.
+jobs:
+  forecasting:
+    name: forecasting unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: forecasting
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: forecasting/pyproject.toml
+      - run: python -m pip install -e ".[test,tracking]" pytest-xdist "tzdata>=2026.1"
+      - run: python -m pytest tests/unit -q -n auto
+
+  data-ingestion:
+    name: data_ingestion unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: data_ingestion
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: data_ingestion/pyproject.toml
+      - run: python -m pip install -e ".[archive,test]" "tzdata>=2026.1"
+      - run: python -m pytest tests/unit -q
