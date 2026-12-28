@@ -40,6 +40,9 @@ interpretation limits.
   models of segment delay change, splits, baselines and saved runs.
 - [Stop dynamics feasibility EDA](stop-dynamics-eda.md): a single-segment
   view of probe speed and arrival delays.
+- [Real-time delay literature review](realtime-delay-literature-review.md):
+  published approaches for updating recurring traversal forecasts with live
+  observations, and a proposed baseline ladder for the real-time study.
 
 ## Process
 
