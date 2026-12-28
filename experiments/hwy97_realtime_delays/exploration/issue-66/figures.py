@@ -23,7 +23,7 @@ INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 TIMING = {
     "RIDE-102885": "Sun 27 Sep, lane blocked at Abbott St",
     "RIDE-103169": "Sun 4 Oct, stalled vehicle on the bridge",
-    "RIDE-103342": "Wed 7 Oct, crash at Banks Rd",
+    "RIDE-103342": "Wed 7 Oct, vehicle incident at Banks Rd",
     "RIDE-104337": "Mon 26 Oct, signals out at Pandosy St",
 }
 
@@ -183,7 +183,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     session = ExplorationSession.load(args.session)
     if args.figure == "timing":
-        made, name = timing_figure(args.cache), "timing_v3"
+        made, name = timing_figure(args.cache), "timing_v4"
         asks = "Did buses slow down before or after DriveBC reported the incident?"
     else:
         made, name = day_figure(args.artifacts), "error_by_day"
