@@ -1,7 +1,8 @@
 # Documentation
 
 Reference docs for the data workflows and analyses in this repository. Start
-with the [project README](../README.md) for setup, and the
+with the [project README](../README.md) for an overview, the
+[development guide](development.md) for setup, and the
 [notebook guide](../notebooks/README.md) for which notebook to read first and
 what each signal means.
 
@@ -9,6 +10,8 @@ what each signal means.
 
 - [Architecture](architecture.md): how data flows from the feed through the
   Pi, MySQL and R2 to analyses and studies, and where each piece lives.
+- [Development guide](development.md): environment, tests, pre-commit hooks,
+  issue worktrees and the MLflow UI.
 - [Operations runbook](operations.md): setting up, deploying to and fixing the
   ingestion stack on the Raspberry Pi.
 - Package READMEs: [data_ingestion](../data_ingestion/README.md) (service,
@@ -26,6 +29,13 @@ what each signal means.
 - [Database download scaling benchmark](download-benchmark.md): the
   `forecasting.benchmark_download_speed` command, its outputs and how to
   interpret the scaling plot.
+
+## Forecasting
+
+- [How the delay models fit together](delay-models.md): the four models, the
+  chain that combines them, and what each study learns.
+- [Recurring study results](recurring-study-results.md): scores against BC
+  Transit's estimates, and how they were evaluated.
 
 ## Analyses
 
