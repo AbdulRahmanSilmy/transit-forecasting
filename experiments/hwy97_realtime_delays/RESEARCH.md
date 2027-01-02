@@ -2,14 +2,14 @@
 
 This file steers the real-time study. The owner edits **Question, Definitions, Success criterion, Locked test, Decisions and backlog priority**. Agents may add to the Backlog and Findings sections, but must not change anything else without asking.
 
-**Status: draft for the owner's review ([#86](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/86)).** No forecast is scored until the owner approves it by merging this file. Six main choices are new and marked **Proposed**. Three smaller sets of rules are new too: the definitions marked "This charter", the [1% rule for keeping a model](#keeping-a-model-during-development) and the [rules against using the future](#rules-against-using-the-future). The rest records decisions already made.
+**Status: draft for the owner's review ([#86](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/86)).** No forecast is scored until the owner approves it by merging this file. The owner settled the six main choices below on 2027-01-01. For P3 the owner asked for a limit that depends on time ahead; the 1.5 multiple is the agent's choice, to confirm by merging. Three smaller sets of rules are new too: the definitions marked "This charter", the [1% rule for keeping a model](#keeping-a-model-during-development) and the [rules against using the future](#rules-against-using-the-future). The rest records decisions already made.
 
-| # | Proposed choice | Recommendation | Why |
+| # | Choice | Decision | Why |
 |---|---|---|---|
 | P1 | [What Transit BC is compared as](#comparing-with-transit-bc-fairly) | Decide against its estimates moved earlier by the same learned rule as ours. Report the published ones too | Predicting earlier, with no new information, already cuts its ATSE by 14% |
 | P2 | [How much better a model must be](#success-criterion) | At least 5% lower ATSE than Transit BC, and at least 2% lower than our own forecast restarted from the bus's position | The locked test should be able to detect the first. The second asks whether modelling live traffic is worth it |
-| P3 | [What counts as a very large error](#measures) | More than 10 min either way | Easy to explain. 1.2% of Transit BC's estimates, holding 5% of its ATSE |
-| P4 | [Locked test](#data-and-splits) | 2027-01-01 to 2027-02-07. The owner set the start on 2027-01-01; the end is still proposed | Collection has only just begun, so no result can have been seen. Same timetable as the development weeks, except on New Year's Day |
+| P3 | [What counts as a very large error](#measures) | An error over 1.5 times the ATSE tolerance, so the limit grows with time ahead: 4.2 min at 5 min ahead, 9.9 min at 30 | The same miss matters more close to arrival. 1.2% of Transit BC's estimates, holding 6% of its ATSE |
+| P4 | [Locked test](#data-and-splits) | 2027-01-01 to 2027-02-07 | Collection has only just begun, so no result can have been seen. Same timetable as the development weeks, except on New Year's Day |
 | P5 | [Development weeks](#data-and-splits) | The recurring study's six weeks plus three new ones, 2026-11-30 to 2026-12-19 | The first six have been studied closely already. The new three check that a result holds elsewhere |
 | P6 | [Order of work](#backlog) | Simple methods first, as the literature review suggests | A complex model stays only if it beats the best simpler one |
 
@@ -81,16 +81,34 @@ Every run also reports:
 - ATSE and mean absolute error in seconds, by time ahead: 0–3, 3–6, 6–10, 10–15, 15–20, 20–30, 30–40, 40–50 and 50–60 min;
 - the ETA Accuracy Benchmark, up to 15 min;
 - bias by stop;
-- **very large errors (Proposed, P3):** the share of predictions more than 10 min off, split into buses that came early and late;
+- **very large errors (P3):** the share of predictions whose error is over 1.5 times the [tolerance](../../docs/atse-metric.md), split into buses that came early and late ([limits below](#very-large-errors));
 - jumpiness: the average absolute change between one minute's prediction and the next for the same stop visit;
 - results for weekday peak, weekday off-peak, evening and weekend, and for each fold;
 - results after a big slowdown, where earlier buses have just lost 4 min or more on the segments ahead, because averages hide these cases (#69).
 
 Models that produce a range also report how often the bus arrives inside their 50% and 80% ranges.
 
+### Very large errors
+
+**Decided (P3).** How bad a miss is depends on how far away the bus still was, so the limit is 1.5 times ATSE's tolerance: $1.8\sqrt{h + 0.5}$ min, where $h$ is the minutes until the bus actually arrived. It is the same for early and late buses.
+
+| Minutes until arrival | 1 | 5 | 10 | 20 | 30 | 45 | 60 |
+|---|---|---|---|---|---|---|---|
+| Very large if off by more than (min) | 2.2 | 4.2 | 5.8 | 8.1 | 9.9 | 12.1 | 14.0 |
+
+A flat 10 min would flag almost nothing close to arrival and far too much an hour out. Share of Transit BC's published estimates flagged, 2026-09-11 to 11-10:
+
+| Limit | All | Under 10 min ahead | From 50 min ahead | Share of its ATSE |
+|---|---|---|---|---|
+| Flat 10 min | 1.20% | 0.03% | 16.2% | 5.3% |
+| **1.5 × tolerance** | **1.15%** | **0.35%** | **6.4%** | **5.9%** |
+| 2 × tolerance | 0.29% | 0.12% | 1.5% | 2.5% |
+
+Twice the tolerance leaves few cases to compare. Very large errors are reported; they don't decide anything.
+
 ### Comparing with Transit BC fairly
 
-**Proposed (P1).** ATSE rewards predicting slightly early, and Transit BC doesn't aim for that. A model of ours could beat its published estimates on that alone. On the recurring study's six development weeks, using only Transit BC's own estimates:
+**Decided (P1).** ATSE rewards predicting slightly early, and Transit BC doesn't aim for that. A model of ours could beat its published estimates on that alone. On the recurring study's six development weeks, using only Transit BC's own estimates:
 
 | Transit BC's estimates | ATSE | Change | Mean absolute error |
 |---|---|---|---|
@@ -119,7 +137,7 @@ R2, R3 and C1 to C3 in the [backlog](#backlog) are tested against these. A more 
 
 ## Success criterion
 
-**Proposed (P2).** Fixed before any model is scored. The owner may revise it until the locked test is opened, never after. On the locked test, with every forecast leaned the same way:
+**Decided (P2).** Fixed before any model is scored. The owner may revise it until the locked test is opened, never after. On the locked test, with every forecast leaned the same way:
 
 | Claim | Passes if the final model's ATSE is |
 |---|---|
@@ -141,7 +159,7 @@ The same 1% is this study's limit for the `research-loop` skill's gain estimate:
 
 ## Data and splits
 
-**Proposed (P4, P5).** Service days run from 03:00 to 03:00, `America/Vancouver`. From late November on, every day used except New Year's Day has the same Route 97 timetable, stop by stop, as the same weekday in mid-November.
+**Decided (P4, P5).** Service days run from 03:00 to 03:00, `America/Vancouver`. From late November on, every day used except New Year's Day has the same Route 97 timetable, stop by stop, as the same weekday in mid-November.
 
 | Service days | Use |
 |---|---|
@@ -182,14 +200,15 @@ Already made by the owner:
 - [x] DriveBC incidents are not a model input (2027-01-01, #66).
 - [x] Departure delay goes to a separate study (2027-01-01, #68, #84).
 
-For the owner to settle in this review:
+Settled in the charter review (2027-01-01, #86):
 
-- [ ] P1: compare with Transit BC leaned, and report it as published.
-- [ ] P2: margins of 5% over Transit BC and 2% over R1.
-- [ ] P3: a very large error is more than 10 min either way.
-- [ ] P4: locked test 2027-01-01 to 2027-02-07. Start set by the owner (2027-01-01); the end is still to confirm.
-- [ ] P5: nine development weeks.
-- [ ] P6: the backlog order.
+- [x] P1: compare with Transit BC leaned, and report it as published.
+- [x] P2: margins of 5% over Transit BC and 2% over R1.
+- [x] P3: the limit for a very large error grows with time ahead.
+- [ ] P3, the multiple: 1.5 times the tolerance. Chosen by the agent; merging confirms it.
+- [x] P4: locked test 2027-01-01 to 2027-02-07.
+- [x] P5: nine development weeks.
+- [x] P6: the backlog order.
 
 ## Backlog
 
@@ -208,7 +227,7 @@ For the owner to settle in this review:
 
 The link to stop 6 deserves attention throughout. It is the longest segment and the only one where earlier buses clearly carry information for over an hour (#69).
 
-## Evidence for the proposals
+## Evidence for the choices
 
 The numbers behind P1 to P3 use Transit BC's published estimates only, from 2026-09-11 to 2026-11-10. No forecast of ours was scored and no locked day was loaded. Scripts are in [exploration/issue-86/](exploration/issue-86/); the main numbers were repeated with separate code.
 
@@ -217,6 +236,7 @@ The numbers behind P1 to P3 use Transit BC's published estimates only, from 2026
 | ATSE as published, weeks 1–6 | 0.6631 | 0.6631 |
 | ATSE leaned by time ahead | 0.5697 | 0.5699 |
 | 95% interval of that change over 37 days, either side | 1.28% | 1.28% |
+| Very large errors, over 1.5 × tolerance | 1.15%, holding 5.9% of ATSE | 1.15%, holding 5.9% of ATSE |
 | Predictions more than 10 min off | 1.20%, holding 5.3% of ATSE | 1.20%, holding 5.3% of ATSE |
 
 The timetable comparison for P4 and P5 uses the archived static timetables, not bus data.

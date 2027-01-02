@@ -75,7 +75,7 @@ The same function for every method, Transit BC included:
 - **ATSE** as in [atse-metric.md](../../docs/atse-metric.md): tolerance $1.2\sqrt{h + 0.5}$ min, early buses counted 3 times, plain average.
 - **Paired differences** against R0, P, R1 and the current best, leaned and not leaned, with a 95% interval from resampling service days (2,000 draws, seed 42).
 - **The other measures** the charter lists, overall and by fold, time ahead, stop and period, and for weeks 1–6 and 7–9.
-- **Very large errors:** over `large_error_minutes`.
+- **Very large errors:** the size of the error, early or late, is over `large_error_tolerances` times the tolerance at the actual time ahead. The 3× weight for early buses isn't used here.
 
 ## Checks
 
@@ -100,6 +100,7 @@ MLflow, in the existing local store and the experiment `hwy97_realtime_delays`, 
 `forecasting/tests/unit/test_realtime_forecast_eval.py` covers at least:
 
 - ATSE matches the worked examples in `atse-metric.md`: 10 min ahead, 2 min late scores 0.51 and 2 min early scores 1.54;
+- 10 min ahead, an error of 5.9 min either way is very large and one of 5.7 min isn't;
 - the lean recovers a known shift, uses the time shown rather than the actual time, and never gives a time before $t$;
 - a report published one second after $t$ changes nothing at $t$;
 - an earlier bus still on a segment isn't offered as a finished traversal;

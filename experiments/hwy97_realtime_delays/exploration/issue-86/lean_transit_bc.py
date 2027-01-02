@@ -137,7 +137,8 @@ def large_errors(points: pd.DataFrame) -> pd.DataFrame:
     score = atse(points["late"], points["h"])
     size = points["late"].abs()
     rules = {f"over {m} min": size > m for m in (5, 10, 15, 20)}
-    rules |= {f"over {k} x tolerance": score > k for k in (2, 3, 4)}
+    limit = tolerance(points["h"])  # the same either way, unlike ATSE
+    rules |= {f"over {k} x tolerance": size > k * limit for k in (1.5, 2, 2.5, 3)}
     rows = {}
     for name, hit in rules.items():
         near = points["h"] < 10

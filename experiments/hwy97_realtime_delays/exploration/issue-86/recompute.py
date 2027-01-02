@@ -54,8 +54,12 @@ residual = daily["sum"] - (b - a).mean() * daily["size"]
 for n in (37, 60):
     error = residual.std(ddof=1) / daily["size"].mean() / np.sqrt(n)
     print(f"{n} days: half-width {100 * 1.96 * error / a.mean():.2f}% of published")
-whole = np.abs(late) > 600
-print(
-    f"over 10 min {100 * whole.mean():.2f}%, share of ATSE "
-    f"{100 * score(late, scale)[whole].sum() / score(late, scale).sum():.1f}%"
-)
+for name, limit in (("10 min", 600), ("1.5 x tolerance", 1.5 * scale)):
+    whole = np.abs(late) > limit
+    near, far = h < 600, h >= 3000
+    print(
+        f"over {name}: {100 * whole.mean():.2f}%, share of ATSE "
+        f"{100 * score(late, scale)[whole].sum() / score(late, scale).sum():.1f}%, "
+        f"under 10 min ahead {100 * whole[near].mean():.2f}%, "
+        f"from 50 min {100 * whole[far].mean():.1f}%"
+    )

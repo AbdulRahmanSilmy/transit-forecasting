@@ -63,7 +63,7 @@
   "atse": {"scale": 1.2, "offset_minutes": 0.5, "early_weight": 3},
   "lean_edges_minutes": [0, 3, 6, 10, 15, 20, 30, 40, 60],
   "report_edges_minutes": [0, 3, 6, 10, 15, 20, 30, 40, 50, 60],
-  "large_error_minutes": 10,
+  "large_error_tolerances": 1.5,
   "big_slowdown_minutes": 4,
   "min_improvement_vs_transit_bc": 0.05,
   "min_improvement_vs_restarted": 0.02,
