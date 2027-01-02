@@ -58,8 +58,8 @@ text should be read before borrowing a detail.
 - **Score the way the industry does, too.** The ETA Accuracy Benchmark
   (Transit, Swiftly and others, 2024) counts a prediction as accurate if the
   bus arrives inside an asymmetric window that narrows as the bus approaches.
-  It can score Transit BC's feed directly. Its early-is-worse asymmetry means
-  the charter must choose between it and MAE as the deciding loss.
+  It can score Transit BC's feed directly. Its early-is-worse asymmetry led to
+  the study's own deciding measure, [ATSE](atse-metric.md).
 
 My recommendation is in [section 5](#5-recommendation-for-the-study).
 
@@ -315,7 +315,9 @@ short buckets more weight.
 - Its asymmetry conflicts with our MAE-based scoring. Under an asymmetric
   loss, the best point forecast is a **lower quantile**, slightly earlier than
   the median. A model tuned for MAE and one tuned for the benchmark will
-  differ, so the charter should name which one decides.
+  differ. The study decides on [ATSE](atse-metric.md), a continuous version of
+  the benchmark (open question 5 in
+  [section 5](#5-recommendation-for-the-study)).
 
 ## 4. Comparison
 
@@ -370,7 +372,7 @@ Evidence from the literature for each design choice:
   publication, and score by lead-time bin against R0 **at the same time**. If
   C1 or C2 is the candidate, add a probabilistic score (CRPS, interval
   coverage); otherwise a Bayesian model's main advantage goes unmeasured.
-- **Report the ETA Accuracy Benchmark and jitter alongside MAE.** The
+- **Report the ETA Accuracy Benchmark, MAE and jitter alongside ATSE.** The
   benchmark scores leads up to 15 min the way the industry does, Transit BC's
   feed included (section 3.7). Jitter (e.g. mean absolute change between
   consecutive forecasts for the same stop visit) catches the instability that
@@ -403,6 +405,13 @@ Open questions to settle with the owner in the charter, each with its own issue:
    ETA Accuracy Benchmark's asymmetric windows? Under the benchmark, the best
    point forecast leans early, so the choice changes what the models are tuned
    for.
+   **Decided (owner, 2027-01-01):** neither. The study decides on
+   [Asymmetric Tolerance-Scaled Error (ATSE)](atse-metric.md), a continuous
+   version of the benchmark. It counts early buses 3 times, divides each error by
+   a tolerance that grows with the square root of time ahead, and averages every
+   prediction from departure to 60 min ahead. The benchmark and MAE are reported
+   alongside. On Transit BC's estimates the two disagreed clearly: MAE is best
+   with no shift, the benchmark 45 s earlier.
 
 ## 6. Future work: probes from other routes
 
