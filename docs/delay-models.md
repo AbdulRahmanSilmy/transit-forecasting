@@ -33,7 +33,7 @@ They only meet in the chain, so one can be replaced without retraining the other
 | **Recurring travel time** | The usual travel time on each road segment, by time of day and day of week | Built | [traversal_models.py](../forecasting/forecasting/traversal_models.py) |
 | **Holding time** | Which stops make early buses wait for the timetable, and how late buses recover there | Built | [dwell_models.py](../forecasting/forecasting/dwell_models.py) |
 | **Real-time travel time** | How far today's traffic is from usual, from earlier Route 97 buses | Planned | None yet |
-| **First-stop departure delay** | How late a bus will leave, before it has left | Planned | One early attempt in [anchor_models.py](../forecasting/forecasting/anchor_models.py) |
+| **First-stop departure delay** | How late a bus will leave, before it has left | Planned | None yet. Two earlier attempts are described under the [recurring](#recurring-study-the-usual-pattern) and [departure](#departure-study-how-late-the-bus-starts) studies |
 
 ## What each study learns
 
@@ -71,9 +71,10 @@ now predicts that the bus leaves at its arrival delay plus a usual change, but n
 earlier than a learned limit at stops that hold. Four of the route's 12
 intermediate stops do. This cut error by 9.8 s (E018).
 
-**What it left out:** a departure model based on weekday and hour removed the
-average bias but made the error slightly worse, 136.3 s against 134.6 s (E009).
-Departure delay was then left to later work.
+**What it left out:** a departure model based on weekday and hour
+([anchor_models.py](../forecasting/forecasting/anchor_models.py)) removed the
+average bias but made the arrival error slightly worse, 136.3 s against 134.6 s
+(E009). Departure delay was then left to later work.
 
 **Judged by:** average delay error (MAE) against BC Transit, on a locked
 two-week test that hasn't been run yet.
@@ -126,7 +127,10 @@ Charter not written yet ·
 the starting delay until the bus leaves. The observed delay then replaces it.
 
 **What a first look showed**
-([#68](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/68)):
+([#68](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/68)). It
+tested a new rule based on the bus's previous trip, in its own scripts
+([PR #80](https://github.com/AbdulRahmanSilmy/transit-forecasting/pull/80)). It
+didn't use or compare against the recurring study's weekday-and-hour model.
 
 - **A late previous trip predicts very late departures.** Of the departures over
   5 min late, 54% followed a bus that arrived with under 2 min of layover left.
