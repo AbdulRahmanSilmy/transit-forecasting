@@ -38,8 +38,8 @@ They only meet in the chain, so one can be replaced without retraining the other
 ## What each study learns
 
 Each study is set up by a charter, which fixes its question, its definitions and
-how it is judged. Only the recurring study has one so far. The other two are
-described here by the decisions already made, and their charters may change them.
+how it is judged. The departure study doesn't have one yet. It is described here by
+the decisions already made, and its charter may change them.
 
 ### Recurring study: the usual pattern
 
@@ -81,7 +81,8 @@ two-week test that hasn't been run yet.
 
 ### Real-time study: what is different today
 
-Charter not written yet ·
+[Charter](../experiments/hwy97_realtime_delays/RESEARCH.md) ·
+[log](../experiments/hwy97_realtime_delays/LOG.md) ·
 [background and proposed models](realtime-delay-literature-review.md) ·
 [project](https://github.com/users/AbdulRahmanSilmy/projects/4)
 

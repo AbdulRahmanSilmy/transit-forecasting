@@ -34,7 +34,7 @@ Each study learns different parts of the diagram:
 | Study | Learns | How | Status |
 |---|---|---|---|
 | **Recurring** ([charter](experiments/hwy97_recurring_delays/RESEARCH.md)) | Recurring travel time and holding time | From past trips: the usual travel time on each road segment by time of day and weekday, and which stops hold early buses | Built; final test to come |
-| **Real-time** (charter not written yet) | Real-time travel time | Will adjust the usual travel time using earlier buses that day, and start from the bus's live delay | Preparation done, no model yet |
+| **Real-time** ([charter](experiments/hwy97_realtime_delays/RESEARCH.md)) | Real-time travel time | Will adjust the usual travel time using earlier buses that day, and start from the bus's live delay | Preparation done, no model yet |
 | **Departure** ([#84](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/84), charter not written yet) | First-stop departure delay | Will predict how late a bus leaves before it has left, from signals such as its previous trip | Planned |
 
 **[What each study tried and found](docs/delay-models.md)**
