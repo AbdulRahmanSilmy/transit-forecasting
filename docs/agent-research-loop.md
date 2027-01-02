@@ -54,6 +54,7 @@ Steps 4–6 are fixed infrastructure the agent uses but doesn't change. Steps 1,
 | Run store (metrics, figures, predictions) | local MLflow in `data/mlflow/` (see the [development guide](development.md#viewing-experiment-results-mlflow)) |
 | Agent rules | `AGENTS.md`, Research Loop section |
 | One iteration, step by step | the `research-loop` skill (`/research-loop` in Claude Code) |
+| Several tickets overnight, with a recheck of each result | `scripts/overnight_research.py` ([guide](overnight-runs.md)) |
 | Work queue and priority | One GitHub project per study ([recurring delays](https://github.com/users/AbdulRahmanSilmy/projects/3), [real-time delays](https://github.com/users/AbdulRahmanSilmy/projects/4); table in `AGENTS.md`), issues labelled `study:<study>` |
 
 Tickets move `Todo` → `In Progress` → `Review` (the agent is finished) → `Done`. Only the owner moves a ticket to `Done`, after reviewing it.

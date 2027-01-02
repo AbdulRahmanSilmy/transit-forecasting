@@ -15,6 +15,7 @@
 - `docs/`: workflow and analysis docs; start at [docs/README.md](docs/README.md).
   - Before analysing realtime data, read [docs/gtfs-rt-data.md](docs/gtfs-rt-data.md) (columns, time zones, known quirks); add newly found quirks there.
   - Pi deployment and ingestion operations: [docs/operations.md](docs/operations.md).
+- `scripts/`: the overnight research script ([docs/overnight-runs.md](docs/overnight-runs.md)), with its tests.
 - `.github/skills/`: agent skills (symlinked into `.claude/skills/` for Claude Code).
 - `data/`: local snapshots, outputs and the MLflow store (ignored by Git).
 
@@ -63,7 +64,8 @@
 - The evaluation harness, frozen definitions, success criteria and locked-test dates are owner-controlled. Change them only when the owner explicitly asks; a ticket or hypothesis that needs a harness change is not such a request. Comment on the ticket with what it needs and move on.
 - Never load, score or plot a study's locked-test period unless the owner explicitly approves it.
 - Log every scored run in `LOG.md`, including negative and inconclusive results.
-- Branch off `main` and open PRs into `main`; there is no long-lived integration branch. Links in issues and docs point at `main` (`blob/main/...`) or at a commit, never at a feature branch, because branches are deleted after merging.
+- Branch off `main` and open PRs into `main`; there is no long-lived integration branch. The one exception is an overnight run (next point). Links in issues and docs point at `main` (`blob/main/...`) or at a commit, never at a feature branch, because branches are deleted after merging.
+- **Overnight runs:** the owner can start [scripts/overnight_research.py](scripts/overnight_research.py), which works through several tickets of one study on one branch with one draft PR into `main` ([guide](docs/overnight-runs.md)). Its sessions commit straight to that branch and open no PRs of their own. The owner reviews the whole branch and merges it with a merge commit, because `LOG.md` links to its commits. Only the owner starts a run. Every other rule here still applies.
 
 ## Merging Pull Requests
 - **An agent may merge its own PR without asking** only if both CI checks pass on the latest

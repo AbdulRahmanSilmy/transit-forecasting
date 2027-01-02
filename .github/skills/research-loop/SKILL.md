@@ -41,8 +41,43 @@ First work out which study you are in: the one the owner named, or the ticket's 
 
 ## Branches and links
 
-- Work each ticket on a short-lived branch off `main` and open the PR into `main`. A new study's first PR is its charter (`RESEARCH.md`, `HARNESS.md`, `config.json`, an empty `LOG.md`), so its `main` links resolve from then on.
+- Work each ticket on a short-lived branch off `main` and open the PR into `main`, except in an [overnight run](#overnight-runs). A new study's first PR is its charter (`RESEARCH.md`, `HARNESS.md`, `config.json`, an empty `LOG.md`), so its `main` links resolve from then on.
 - Links that must last (issue bodies, LOG.md, docs) point at `main` or at a commit, never at a branch. In-repo links are relative.
+
+## Overnight runs
+
+This section applies only when the prompt says it is an overnight run. `scripts/overnight_research.py` started the session, and nobody can answer until morning. The steps above still apply, with these differences:
+
+- **Branch:** commit to the branch that is checked out and push it after every step. Don't create a branch, worktree or PR, and don't switch branches. Another session may have worked on this branch earlier tonight, so read its LOG entries and the notes in `experiments/<study>/overnight/` first.
+- **One ticket:** do only the ticket in the prompt. The script chooses the next one.
+- **Save progress as you go:** a usage limit or a restart can end the session without warning. After every step, update the notes file named in the prompt and commit it: what is done, what you learned, what comes next, and any MLflow run that isn't in LOG.md yet. Someone who has only the notes and the commits must be able to continue.
+- **Scored runs:** the prompt says how many are left. It replaces the limit per session below. Commit before each one, and log it before starting the next.
+- **Owner's guess:** don't ask. Write `not asked (overnight run)` in the LOG entry.
+- **When the owner has to decide** (the estimated gain is too small, a harness change is needed, a source can't be read): comment on the ticket as usual, set the result's status to `needs_owner` and finish. Don't pick another ticket.
+- **Reading:** use a subagent for long papers or wide code searches, and keep only its short summary.
+- **Public repository:** the notes and results are committed, so leave out credentials, personal details and local usage information.
+
+Finish by writing the result file named in the prompt, committing everything, including figures, and pushing. Leave no uncommitted files. The script then runs its own checks and has a second session recompute the deciding number.
+
+```json
+{
+  "status": "finished",
+  "kept": false,
+  "summary": "The hand-off's Finding, in plain words.",
+  "decision_needed": "None",
+  "deciding_number": {
+    "description": "Leaned ATSE of the model minus the reference's, divided by the reference's, on the nine development weeks without holidays (negative is better)",
+    "mlflow_run_id": "the scored run it comes from",
+    "model": "name in the saved predictions",
+    "reference": "name in the saved predictions",
+    "value": -0.0042
+  }
+}
+```
+
+- `status`: `finished` whatever the verdict, or `needs_owner`.
+- `kept`: `true` only if the charter's whole rule for keeping a model is met.
+- `deciding_number`: the number that rule turns on, unrounded, described so precisely that someone can recompute it from the run's saved predictions. Use `null` if nothing was scored.
 
 ## Hard rules
 
