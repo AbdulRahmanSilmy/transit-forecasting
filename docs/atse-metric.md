@@ -116,6 +116,26 @@ Moving every Transit BC prediction 45 s earlier lowers its ATSE to 0.597. A mode
 of ours could beat the published 0.664 partly by predicting earlier, so report
 both numbers when comparing with Transit BC.
 
+## Does the definition of the true arrival matter?
+
+Not for the conclusions. The best shifts are the same under the arrival times
+chosen in #67, the feed's final report (the old definition) and the midpoint
+between the two vehicle positions. MAE and the benchmark cover 0–15 min here, and
+ATSE covers 0–60 min after departure.
+
+| | New arrival times (#67) | Old final report | Midpoint between vehicle positions |
+|---|---|---|---|
+| Best shift for MAE | 0 s | 0 s | 0 s |
+| Best shift for the benchmark | −45 s | −45 s | −45 s |
+| MAE added by tuning for the benchmark | 23% | 25% | 20% |
+| Benchmark points lost by tuning for MAE | 7.5 | 7.0 | 8.8 |
+| Transit BC's ATSE, as published | 0.664 | 0.650 | 0.679 |
+| Best shift for ATSE | −45 s | −45 s | −45 s |
+| ATSE at its best shift | 0.597 | 0.594 | 0.598 |
+
+It matters more close to arrival (see the 0–3 min limit below), so score every
+forecast against the same arrival times.
+
 ## Known limits
 
 - **Rare, very large errors move it a lot.** If 1% of buses come 30 min later than
@@ -160,6 +180,7 @@ Each one's docstring says how to run it.
 | `atse.py` | Defines ATSE, fits the tolerance and scores Transit BC |
 | `simulate_metrics.py` | The simulated and invented cases |
 | `stale_estimates.py`, `check_bias.py` | Checks on out-of-date and biased predictions |
+| `check_truth.py` | ATSE under each definition of the true arrival |
 | `recompute.py`, `recompute_atse.py` | Repeat the main numbers with separate code |
 
 The metric isn't in the `forecasting` package yet. It belongs in the study's
