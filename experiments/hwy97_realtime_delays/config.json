@@ -1,0 +1,72 @@
+{
+  "study": "hwy97_realtime_delays",
+  "route_id": "97-KEL",
+  "direction_id": 0,
+  "timezone": "America/Vancouver",
+  "service_day_start_hour": 3,
+  "calendar_clock": "timetable",
+  "recurring_model": "harmonic_residual_hour_centred",
+  "recurring_dwell": "stop_hold",
+  "dev_windows": [
+    {
+      "dataset_id": "2026-11-10_2_months_r2",
+      "archive_start": "2026-09-11 22:14:35",
+      "archive_end": "2026-11-10 22:14:17",
+      "first_day": "2026-09-11",
+      "last_day": "2026-11-09"
+    },
+    {
+      "dataset_id": "hwy97_realtime_dev_2026-11-26_to_2026-12-19",
+      "archive_start": "2026-11-25 11:00:00",
+      "archive_end": "2026-12-20 11:00:00",
+      "first_day": "2026-11-26",
+      "last_day": "2026-12-19"
+    }
+  ],
+  "folds": [
+    {"first_day": "2026-09-28", "last_day": "2026-10-04"},
+    {"first_day": "2026-10-05", "last_day": "2026-10-11"},
+    {"first_day": "2026-10-12", "last_day": "2026-10-18"},
+    {"first_day": "2026-10-19", "last_day": "2026-10-25"},
+    {"first_day": "2026-10-26", "last_day": "2026-11-01"},
+    {"first_day": "2026-11-02", "last_day": "2026-11-08"},
+    {"first_day": "2026-11-30", "last_day": "2026-12-06"},
+    {"first_day": "2026-12-07", "last_day": "2026-12-13"},
+    {"first_day": "2026-12-14", "last_day": "2026-12-19"}
+  ],
+  "embargo_days": 1,
+  "test_window": {
+    "dataset_id": "hwy97_realtime_test_2027-01-04_to_2027-02-07",
+    "archive_start": "2027-01-04 08:00:00",
+    "archive_end": "2027-02-08 11:00:00",
+    "training_first_day": "2027-01-04",
+    "first_day": "2027-01-11",
+    "last_day": "2027-02-07"
+  },
+  "test_folds": [
+    {"first_day": "2027-01-11", "last_day": "2027-01-17"},
+    {"first_day": "2027-01-18", "last_day": "2027-01-24"},
+    {"first_day": "2027-01-25", "last_day": "2027-01-31"},
+    {"first_day": "2027-02-01", "last_day": "2027-02-07"}
+  ],
+  "min_usable_test_days": 24,
+  "locked_days": [
+    {"first_day": "2026-11-11", "last_day": "2026-11-24", "study": "hwy97_recurring_delays"},
+    {"first_day": "2027-01-04", "last_day": "2027-02-07", "study": "hwy97_realtime_delays"}
+  ],
+  "holidays": ["2026-09-30", "2026-10-12"],
+  "sample_seconds": 60,
+  "max_minutes_ahead": 60,
+  "report_fallback_from_minutes": 6,
+  "max_report_age_minutes": 5,
+  "atse": {"scale": 1.2, "offset_minutes": 0.5, "early_weight": 3},
+  "lean_edges_minutes": [0, 3, 6, 10, 15, 20, 30, 40, 60],
+  "report_edges_minutes": [0, 3, 6, 10, 15, 20, 30, 40, 50, 60],
+  "large_error_minutes": 10,
+  "big_slowdown_minutes": 4,
+  "min_improvement_vs_transit_bc": 0.05,
+  "min_improvement_vs_restarted": 0.02,
+  "min_improvement_to_keep": 0.01,
+  "bootstrap_reps": 2000,
+  "seed": 42
+}

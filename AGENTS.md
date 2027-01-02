@@ -54,7 +54,7 @@
   | Study | Project | Label |
   |-------|---------|-------|
   | `hwy97_recurring_delays` | [Hwy 97 recurring traffic patterns (no real-time adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/3) (#3) | `study:hwy97_recurring_delays` |
-  | `hwy97_realtime_delays` (charter not written yet) | [Hwy 97 real-time delays (live adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/4) (#4) | `study:hwy97_realtime_delays` |
+  | `hwy97_realtime_delays` | [Hwy 97 real-time delays (live adjustment)](https://github.com/users/AbdulRahmanSilmy/projects/4) (#4) | `study:hwy97_realtime_delays` |
 
   The project's `Priority` field (P1 first, then board order) sets the order. Move a ticket to `In Progress` when starting and to `Review` when finished; only the owner moves it to `Done`.
 - Each ticket belongs to one study, named by its `study:` label. Its runs, LOG entries, figures and MLflow experiment (the `study` id in the study's `config.json`) stay in that study. To use another study's result, cite its LOG entry; don't copy it.

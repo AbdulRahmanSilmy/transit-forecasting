@@ -152,8 +152,9 @@ forecast against the same arrival times.
 
 ## Using it in the study
 
-The charter should name ATSE as the deciding measure, with every prediction
-weighted equally and no error treated as free. Report alongside it:
+The study's [charter](../experiments/hwy97_realtime_delays/RESEARCH.md#measures)
+names ATSE as the deciding measure, with every prediction weighted equally and no
+error treated as free. Reported alongside it:
 
 - the ETA Accuracy Benchmark, up to 15 min;
 - MAE in seconds, by time ahead;
@@ -164,9 +165,9 @@ weighted equally and no error treated as free. Report alongside it:
 - how much predictions jump: the average absolute change between consecutive
   predictions for the same stop visit.
 
-The charter still has to settle how much better ATSE must be for a model to win,
-what counts as a very large error, and whether Transit BC is compared as
-published, shifted, or both.
+The charter also sets how much better ATSE must be for a model to win, what counts
+as a very large error, and how Transit BC's estimates are shifted for a fair
+comparison.
 
 ## Reproducing the numbers
 

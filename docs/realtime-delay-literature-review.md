@@ -1,7 +1,7 @@
 # Literature review: real-time adjustment of recurring traversal forecasts
 
-Background reading for the planned `hwy97_realtime_delays` study (no charter
-yet). The recurring study ([RESEARCH.md](../experiments/hwy97_recurring_delays/RESEARCH.md))
+Background reading for the `hwy97_realtime_delays` study, whose
+[charter](../experiments/hwy97_realtime_delays/RESEARCH.md) builds on it. The recurring study ([RESEARCH.md](../experiments/hwy97_recurring_delays/RESEARCH.md))
 predicts arrival delay from calendar patterns alone, chained through
 
 $$d_k = d_{k-1} + T_k + W_k - S_k .$$
