@@ -900,8 +900,9 @@ class LiveView:
                 # Keep the time it was seen to arrive for a bus standing there.
                 here = at == stop
                 arrived = np.where(here, reached_time, previous)
-                link = recurring.link_rows[self._visits[:, stop]]
-                ok = np.isfinite(arrived) & self._exists[:, stop] & (link >= 0)
+                # A stop's holding rule is listed with the segment that leaves it.
+                link = recurring.link_rows[self._visits[:, position]]
+                ok = np.isfinite(arrived) & self._exists[:, position] & (link >= 0)
                 leave[ok] = arrived[ok] + recurring.dwell.predict(
                     recurring.requests.iloc[link[ok]],
                     arrival_delay_seconds=(

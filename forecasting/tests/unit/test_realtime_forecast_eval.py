@@ -381,6 +381,37 @@ def test_recurring_chain_equals_the_recurring_studys(prepared, config):
     assert ours[later] == pytest.approx(expected[later], abs=1e-3)
 
 
+def test_each_stop_is_held_by_its_own_rule(prepared, config):
+    """A rule learned at one stop must not be applied at the next."""
+
+    class HoldAt:
+        uses_arrival_delay = True
+
+        def __init__(self, stop_id):
+            self.stop_id = stop_id
+
+        def predict(self, requests, arrival_delay_seconds=None):
+            return np.where(requests["from_stop_id"].eq(self.stop_id), 100.0, 0.0)
+
+    links = prepared.links
+    training = links.loc[links["train_exclusion_reason"].eq("included")]
+    fitted = harness.fit_recurring(prepared, training, config)
+    visits = prepared.visits.loc[prepared.visits["service_day"].eq("2026-10-06")]
+    visits = visits.loc[visits["journey"].eq(visits["journey"].iloc[0])]
+    time = int(visits["anchor"].iloc[0] // 60 * 60 - 3600)
+    states = pd.DataFrame({"journey": [visits["journey"].iloc[0]], "time": [time]})
+
+    def arrivals(stop_id):
+        recurring = replace(fitted, dwell=HoldAt(stop_id))
+        return harness.LiveView(prepared, states, recurring).chain(restart=False)[0]
+
+    plain = arrivals("none")
+    for held in range(1, len(visits) - 1):
+        extra = arrivals(visits["stop_id"].iloc[held])[1:] - plain[1:]
+        later = visits["position"].to_numpy()[1:] > held
+        assert extra == pytest.approx(np.where(later, 100.0, 0.0))
+
+
 def test_an_earlier_bus_still_on_a_segment_is_not_offered(prepared, config):
     """Seen from one bus, the bus ahead counts only once its arrival shows."""
     ahead, behind = (first_stop_row(prepared, "2026-10-06", i) for i in (1, 2))
