@@ -117,6 +117,8 @@ error at stop $k$ = error at stop $k-1$ + holding error at stop $k-1$ + travel e
 - **Once the bus is seen to leave a stop,** later forecasts start from that, so only travel is left. P never looks at the bus and keeps its forecast.
 - **Parts can cancel.** A bus forecast to arrive early is also forecast to wait, so a holding error can undo an earlier one. A part can get worse while arrivals improve, so read the bias along with the size.
 - **A model takes part** by having `predict_parts(requests, live)`, which returns `ForecastParts`. Models built on the chain return `live.chain_parts(...)`. A model that forecasts arrivals directly can leave it out, and is then missing from these tables only.
+- **They don't add up in a few rows:** where a forecast was moved up to the present, and in 37 of Transit BC's 1,023,414 (RT-E003), where the feed said the bus had passed a stop it hadn't reached.
+- **First stops:** some trips start partway along the route. The tables list their departures too; the figure shows only the usual first stop.
 - The changed-future check covers the forecasts, not these parts.
 
 ## Checks

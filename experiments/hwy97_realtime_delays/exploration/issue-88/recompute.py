@@ -99,7 +99,10 @@ def check_parts(rows: pd.DataFrame, e018: Path) -> None:
         # A forecast moved up to the present isn't the sum of its parts.
         free = rows[f"raw_{name}"].gt(0) & rows[f"raw_{name}"].shift().gt(0)
         gap = (late.diff() - parts)[together & (free | (name == "R0"))].dropna().abs()
-        print(f"  {name}: {len(gap):,} rows, largest gap {gap.max():.4f} s")
+        print(
+            f"  {name}: {len(gap):,} rows, {(gap > 0.01).sum()} not the same, "
+            f"largest gap {gap.max():.4f} s"
+        )
     saved = pd.read_csv(
         e018 / "traversals.csv.gz",
         usecols=[*KEY, "actual_traversal_s", f"trav_{MODEL}"],
