@@ -548,6 +548,12 @@ def test_figures_draw_every_method_and_leave_gaps_open(run):
         group=pd.to_datetime(days["group"]).where(~late, moved)
     )
     stops = run.after["stop_id"].unique().tolist()
+    # A few trips start partway along, where others are held.
+    parts = metrics["parts"]
+    short = parts.loc[parts["part"].eq("departure") & parts["stop_id"].eq("s1")]
+    metrics["parts"] = pd.concat(
+        [parts, short.assign(stop_id="s3", rows=1)], ignore_index=True
+    )
     figures = make_run_figures(run.after, metrics, stops)
     assert len(figures) == 5
     first = figures["error_parts_by_stop"].data[0]

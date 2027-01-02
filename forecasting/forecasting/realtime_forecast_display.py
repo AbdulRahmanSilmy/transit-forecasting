@@ -151,16 +151,23 @@ def make_run_figures(
 def _error_parts(
     parts: pd.DataFrame, names: Sequence[str], stop_order: Sequence[str]
 ) -> go.Figure:
-    """Show departure, holding and travel errors stop by stop."""
-    start = parts.loc[parts["part"].eq("departure"), "stop_id"]
-    start = next((stop for stop in start if stop != "all"), None)
+    """Show departure, holding and travel errors stop by stop.
+
+    Some trips start partway along the route. Only the usual first stop's
+    departure is drawn; the run's tables have the others.
+    """
+    departure = parts["part"].eq("departure")
+    starts = parts.loc[departure & parts["stop_id"].ne("all")]
+    start = starts.loc[starts["rows"].idxmax(), "stop_id"] if len(starts) else None
+    parts = parts.loc[~departure | parts["stop_id"].eq(start)]
     order = ([] if start in stop_order else [start]) + list(stop_order)
     figure = make_subplots(
         rows=2,
         cols=2,
         shared_xaxes=True,
+        shared_yaxes=True,
         vertical_spacing=0.08,
-        horizontal_spacing=0.09,
+        horizontal_spacing=0.04,
         subplot_titles=["Leaving each stop", "Travel to each stop", "", ""],
     )
     leaving = parts["part"].isin(["departure", "holding"])

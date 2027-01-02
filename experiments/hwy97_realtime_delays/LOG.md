@@ -52,3 +52,5 @@ Exploration from before the charter is in [exploration/](exploration/) and in is
   - Travel to stop 6 (`140049`) is the largest travel error for every method, because it is the longest segment.
   - R1's travel errors are smaller than Transit BC's at most stops.
   - At stop 12 every method expects early buses to wait longer than they do, so the holding bias there is negative (#69).
+- Correction to the prediction: stop 6 is `102853`, not `140049`. The stop number is what was meant.
+- **First attempt not saved:** at [8c73f97](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/8c73f97) every check passed and the scores printed, but drawing the new figure failed because some trips start partway along the route. Only the figure changed before the rerun.
