@@ -401,6 +401,15 @@ Open questions to settle with the owner in the charter, each with its own issue:
    deferred it here. The literature reviewed doesn't treat it directly, so it
    needs its own exploration. One hypothesis: the same vehicle's lateness on its
    previous trip (from vehicle positions) predicts the next departure.
+   **Result:** it does for very late departures only. Of the
+   departures over 5 min late, 54% followed a bus that arrived with under 2 min
+   of layover left. But a rule based on it lowers the average departure error by
+   only 1.4 s of 54 s against a constant typical delay, and knowing the arrival
+   exactly would give 3.0 s.
+   **Decided (owner, 2027-01-01):** forecasts start at departure, as in question
+   1. Departure delay gets a separate study with its own model
+   ([#84](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/84)),
+   which can later supply $d_0$ for buses that haven't left yet.
 5. **Which loss decides** ([#70](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/70)). Symmetric MAE (as in the recurring study) or the
    ETA Accuracy Benchmark's asymmetric windows? Under the benchmark, the best
    point forecast leans early, so the choice changes what the models are tuned
