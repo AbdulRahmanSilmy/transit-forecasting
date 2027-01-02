@@ -36,25 +36,26 @@
   ],
   "embargo_days": 1,
   "test_window": {
-    "dataset_id": "hwy97_realtime_test_2027-01-04_to_2027-02-07",
-    "archive_start": "2027-01-04 08:00:00",
+    "dataset_id": "hwy97_realtime_test_2027-01-01_to_2027-02-07",
+    "archive_start": "2027-01-01 08:00:00",
     "archive_end": "2027-02-08 11:00:00",
-    "training_first_day": "2027-01-04",
-    "first_day": "2027-01-11",
+    "first_day": "2027-01-01",
     "last_day": "2027-02-07"
   },
   "test_folds": [
+    {"first_day": "2027-01-01", "last_day": "2027-01-03"},
+    {"first_day": "2027-01-04", "last_day": "2027-01-10"},
     {"first_day": "2027-01-11", "last_day": "2027-01-17"},
     {"first_day": "2027-01-18", "last_day": "2027-01-24"},
     {"first_day": "2027-01-25", "last_day": "2027-01-31"},
     {"first_day": "2027-02-01", "last_day": "2027-02-07"}
   ],
-  "min_usable_test_days": 24,
+  "min_usable_test_days": 32,
   "locked_days": [
     {"first_day": "2026-11-11", "last_day": "2026-11-24", "study": "hwy97_recurring_delays"},
-    {"first_day": "2027-01-04", "last_day": "2027-02-07", "study": "hwy97_realtime_delays"}
+    {"first_day": "2027-01-01", "last_day": "2027-02-07", "study": "hwy97_realtime_delays"}
   ],
-  "holidays": ["2026-09-30", "2026-10-12"],
+  "holidays": ["2026-09-30", "2026-10-12", "2027-01-01"],
   "sample_seconds": 60,
   "max_minutes_ahead": 60,
   "report_fallback_from_minutes": 6,

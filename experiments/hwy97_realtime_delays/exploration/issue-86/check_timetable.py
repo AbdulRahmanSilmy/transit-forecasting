@@ -68,8 +68,7 @@ def main() -> None:
             )
     for name, first, last in (
         ("development", "2026-11-26", "2026-12-19"),
-        ("training before the test", "2027-01-04", "2027-01-10"),
-        ("locked test", "2027-01-11", "2027-02-07"),
+        ("locked test", "2027-01-01", "2027-02-07"),
     ):
         span = pd.date_range(first, last)
         print(

@@ -7,9 +7,9 @@ This file steers the real-time study. The owner edits **Question, Definitions, S
 | # | Proposed choice | Recommendation | Why |
 |---|---|---|---|
 | P1 | [What Transit BC is compared as](#comparing-with-transit-bc-fairly) | Decide against its estimates moved earlier by the same learned rule as ours. Report the published ones too | Predicting earlier, with no new information, already cuts its ATSE by 14% |
-| P2 | [How much better a model must be](#success-criterion) | At least 5% lower ATSE than Transit BC, and at least 2% lower than our own forecast restarted from the bus's position | Four test weeks should be able to detect the first. The second asks whether modelling live traffic is worth it |
+| P2 | [How much better a model must be](#success-criterion) | At least 5% lower ATSE than Transit BC, and at least 2% lower than our own forecast restarted from the bus's position | The locked test should be able to detect the first. The second asks whether modelling live traffic is worth it |
 | P3 | [What counts as a very large error](#measures) | More than 10 min either way | Easy to explain. 1.2% of Transit BC's estimates, holding 5% of its ATSE |
-| P4 | [Locked test](#data-and-splits) | 2027-01-11 to 2027-02-07, four weeks | Not collected yet, so nobody has seen it. Same timetable as the development weeks |
+| P4 | [Locked test](#data-and-splits) | 2027-01-01 to 2027-02-07. The owner set the start on 2027-01-01; the end is still proposed | Collection has only just begun, so no result can have been seen. Same timetable as the development weeks, except on New Year's Day |
 | P5 | [Development weeks](#data-and-splits) | The recurring study's six weeks plus three new ones, 2026-11-30 to 2026-12-19 | The first six have been studied closely already. The new three check that a result holds elsewhere |
 | P6 | [Order of work](#backlog) | Simple methods first, as the literature review suggests | A complex model stays only if it beats the best simpler one |
 
@@ -130,7 +130,7 @@ The study succeeds if both pass. If only the first does, the result is still use
 
 To answer the question about earlier buses, the final model is also scored with their data removed. That difference is reported with its interval, but has no pass mark of its own.
 
-- **Why 5%:** it is the recurring study's margin, and about half of what Transit BC loses when its estimates are 2 min out of date (10%). The test should be able to detect it: in the recurring study, the interval around our difference from Transit BC was ±3.2% over 39 days, which suggests about ±3.8% over 28. That used another measure and longer horizons, so it is only a guide.
+- **Why 5%:** it is the recurring study's margin, and about half of what Transit BC loses when its estimates are 2 min out of date (10%). The test should be able to detect it: in the recurring study, the interval around our difference from Transit BC was ±3.2% over 39 days, which suggests about ±3.3% over the test's 37 ordinary days. That used another measure and longer horizons, so it is only a guide.
 - **Why 2%:** earlier buses removed a further 2–6 points of the recurring forecast's error from 10 min ahead, and little closer in (#69). A 5% margin would probably reject a real gain. The 2% is a judgement, not a calculation.
 
 ### Keeping a model during development
@@ -141,7 +141,7 @@ The same 1% is this study's limit for the `research-loop` skill's gain estimate:
 
 ## Data and splits
 
-**Proposed (P4, P5).** Service days run from 03:00 to 03:00, `America/Vancouver`. From late November on, every day used has the same Route 97 timetable, stop by stop, as the same weekday in mid-November.
+**Proposed (P4, P5).** Service days run from 03:00 to 03:00, `America/Vancouver`. From late November on, every day used except New Year's Day has the same Route 97 timetable, stop by stop, as the same weekday in mid-November.
 
 | Service days | Use |
 |---|---|
@@ -151,16 +151,15 @@ The same 1% is this study's limit for the `research-loop` skill's gain estimate:
 | 2026-11-10 to 11-25 | **Not loaded.** The recurring study's locked test is 11-11 to 11-24; the days either side keep it clear |
 | 2026-11-26 to 11-29 | Training only |
 | 2026-11-30 to 12-19 | Development weeks 7–9 (the last has six days) |
-| 2026-12-20 to 2027-01-03 | Not used: holiday service, with 61 weekday trips instead of 70 |
-| 2027-01-04 to 01-10 | **Locked.** Training only, and only for the test |
-| **2027-01-11 to 02-07** | **Locked test, four weeks** |
+| 2026-12-20 to 12-31 | Not used: mostly holiday service, with 61 weekday trips instead of 70 |
+| **2027-01-01 to 02-07** | **Locked test:** 37 ordinary days, plus New Year's Day, which is a holiday and scored separately |
 
 - **Each development week** is forecast by models trained only on data that was final before the day preceding it. Weeks 1–6 and 7–9 are also reported separately.
-- **The locked test works the same way:** the chosen model's design and settings are fixed, and it is refitted before each of the four weeks on everything up to then. No one looks at a result in between.
-- **It is opened once,** by the owner, for the final model. Until then agents never load, score or plot any day from 2027-01-04 to 2027-02-07, even for another purpose. The same goes for the recurring study's locked test.
-- **If the feed fails** and fewer than 24 test days are usable, the owner decides what to do before anyone sees a score.
+- **The locked test works the same way:** the chosen model's design and settings are fixed, and it is refitted before 1 January and then before each Monday, on all the usable days up to then. For 1 to 3 January the latest training day is 19 December. No one looks at a result in between.
+- **It is opened once,** by the owner, for the final model. Until then agents never load, score or plot any day from 2027-01-01 to 2027-02-07, even for another purpose. The same goes for the recurring study's locked test.
+- **If the feed fails** and fewer than 32 of the 37 ordinary test days are usable, the owner decides what to do before anyone sees a score.
 
-**Why January and not late November?** 2026-11-26 to 12-19 is already collected and could be the test, which would give an answer sooner. January is better because nobody can have seen it, it is a week longer, and the November and December days can then be used for development. The published timetable for it matches November's at every stop, and [UBC Okanagan](https://okanagan.calendar.ubc.ca/academic-year-202627/all-months) has classes throughout: term starts on 5 January and the break on 15 February. The cost is that the test can't run before about 9 February. Winter weather may also make January different from most development weeks.
+**Why not late November?** 2026-11-26 to 12-19 is already collected and could be the test, which would give an answer sooner. Starting on 1 January is better because no result can have been seen, it is two weeks longer, and the November and December days can then be used for development. The published timetable matches November's at every stop on every test day but New Year's Day, which has 32 trips instead of a Friday's 72. [UBC Okanagan](https://okanagan.calendar.ubc.ca/academic-year-202627/all-months) has classes from 5 January until after the test ends, so 2 to 4 January may be quieter than usual. The cost is that the test can't run before about 9 February. Winter weather may also make these weeks different from most development weeks.
 
 ## Rules against using the future
 
@@ -188,7 +187,7 @@ For the owner to settle in this review:
 - [ ] P1: compare with Transit BC leaned, and report it as published.
 - [ ] P2: margins of 5% over Transit BC and 2% over R1.
 - [ ] P3: a very large error is more than 10 min either way.
-- [ ] P4: locked test 2027-01-11 to 2027-02-07.
+- [ ] P4: locked test 2027-01-01 to 2027-02-07. Start set by the owner (2027-01-01); the end is still to confirm.
 - [ ] P5: nine development weeks.
 - [ ] P6: the backlog order.
 
@@ -217,7 +216,7 @@ The numbers behind P1 to P3 use Transit BC's published estimates only, from 2026
 |---|---|---|
 | ATSE as published, weeks 1–6 | 0.6631 | 0.6631 |
 | ATSE leaned by time ahead | 0.5697 | 0.5699 |
-| 95% interval of that change over 28 days, either side | 1.47% | 1.47% |
+| 95% interval of that change over 37 days, either side | 1.28% | 1.28% |
 | Predictions more than 10 min off | 1.20%, holding 5.3% of ATSE | 1.20%, holding 5.3% of ATSE |
 
 The timetable comparison for P4 and P5 uses the archived static timetables, not bus data.

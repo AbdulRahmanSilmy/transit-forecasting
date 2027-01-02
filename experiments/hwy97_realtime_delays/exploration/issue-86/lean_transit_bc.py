@@ -4,7 +4,7 @@ Answers three questions the charter has to settle:
 
 1. How much of ATSE can be won just by predicting earlier? A lean is learned on
    earlier days and applied to the next week, as the charter proposes.
-2. How finely can 14, 24, 28 or 60 service days separate two forecasts?
+2. How finely can 14, 24, 37, 39 or 60 service days separate two forecasts?
 3. How common are very large errors, and how much of ATSE do they hold?
 
 ``long.parquet`` is the output of ``../issue-70/atse.py``: one row per Transit BC
@@ -121,7 +121,7 @@ def precision(scored: pd.DataFrame, first: str, second: str) -> pd.DataFrame:
     reference = scored[columns[1]].mean()
     rng = np.random.default_rng(SEED)
     rows = {}
-    for days in (14, 24, 28, 39, 60):
+    for days in (14, 24, 37, 39, 60):
         draw = rng.integers(0, len(daily), (REPS, days))
         change = difference[draw].sum(axis=1) / count[draw].sum(axis=1)
         low, high = np.quantile(change, [0.025, 0.975])

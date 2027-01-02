@@ -51,7 +51,7 @@ print(
 )
 daily = pd.DataFrame({"d": d, "x": b - a}).groupby("d").x.agg(["sum", "size"])
 residual = daily["sum"] - (b - a).mean() * daily["size"]
-for n in (28, 60):
+for n in (37, 60):
     error = residual.std(ddof=1) / daily["size"].mean() / np.sqrt(n)
     print(f"{n} days: half-width {100 * 1.96 * error / a.mean():.2f}% of published")
 whole = np.abs(late) > 600
