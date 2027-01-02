@@ -62,3 +62,6 @@ jobs:
       - name: Test the Claude Code hooks
         working-directory: .
         run: python -m pytest .claude/hooks/tests -q
+      - name: Test the overnight script
+        working-directory: .
+        run: python -m pytest scripts/tests -q
