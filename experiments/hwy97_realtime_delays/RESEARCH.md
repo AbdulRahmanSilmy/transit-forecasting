@@ -81,6 +81,7 @@ Every run also reports:
 - ATSE and mean absolute error in seconds, by time ahead: 0–3, 3–6, 6–10, 10–15, 15–20, 20–30, 30–40, 40–50 and 50–60 min;
 - the ETA Accuracy Benchmark, up to 15 min;
 - bias by stop;
+- **where the error comes from (owner, 2027-01-01):** mean absolute error and bias of the first departure, of the holding time at each stop and of the travel time to each stop. These diagnose a model and never decide;
 - **very large errors (P3):** the share of predictions whose error is over 1.5 times the [tolerance](../../docs/atse-metric.md), split into buses that came early and late ([limits below](#very-large-errors));
 - jumpiness: the average absolute change between one minute's prediction and the next for the same stop visit;
 - results for weekday peak, weekday off-peak, evening and weekend, and for each fold;

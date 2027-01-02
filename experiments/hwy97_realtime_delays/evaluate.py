@@ -126,6 +126,10 @@ def scalar_metrics(run: StudyRun) -> dict[str, float]:
             key = f"{record['group']}/{record['version']}/{record['method']}"
             flat[f"{table}_atse/{key}"] = record["atse"]
             flat[f"{table}_mae_s/{key}"] = record["mae_s"]
+    for record in run.metrics["parts"].to_dict("records"):
+        key = f"{record['part']}/{record['stop_id']}/{record['method']}"
+        flat[f"parts_mae_s/{key}"] = record["mae_s"]
+        flat[f"parts_bias_s/{key}"] = record["bias_s"]
     return {k.replace("'", ""): float(v) for k, v in flat.items() if pd.notna(v)}
 
 
@@ -214,6 +218,13 @@ def report(run: StudyRun) -> None:
                 index=index, columns=["version", "method"], values="atse", sort=False
             )
             print(f"\nATSE {name}\n", wide.round(3).to_string())
+        if len(metrics["parts"]):
+            wide = metrics["parts"].pivot_table(
+                index=["part", "stop_id", "rows"],
+                columns="method",
+                values=["mae_s", "bias_s"],
+            )
+            print("\nErrors by part and stop, not leaned\n", wide.round(1).to_string())
         for name in ("holidays", "before_departure", "controls", "ranges"):
             if len(metrics[name]):
                 print(f"\n{name}\n", metrics[name].round(3).to_string(index=False))

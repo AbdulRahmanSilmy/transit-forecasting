@@ -13,7 +13,12 @@ import numpy as np
 import pandas as pd
 
 if TYPE_CHECKING:
-    from .realtime_forecast_eval import LiveView, RealtimeModel, TrainingData
+    from .realtime_forecast_eval import (
+        ForecastParts,
+        LiveView,
+        RealtimeModel,
+        TrainingData,
+    )
 
 
 class RecurringArrival:
@@ -30,6 +35,10 @@ class RecurringArrival:
         """Return seconds from each request's minute to the forecast arrival."""
         arrivals = live.chain(restart=False)
         return arrivals[requests["state"], requests["position"]]
+
+    def predict_parts(self, requests: pd.DataFrame, live: LiveView) -> ForecastParts:
+        """Return the forecast at the stop before each request."""
+        return live.chain_parts(requests, restart=False)
 
 
 class RestartedArrival:
@@ -48,6 +57,10 @@ class RestartedArrival:
     def predict(self, requests: pd.DataFrame, live: LiveView) -> np.ndarray:
         """Return seconds from each request's minute to the forecast arrival."""
         return live.chain()[requests["state"], requests["position"]]
+
+    def predict_parts(self, requests: pd.DataFrame, live: LiveView) -> ForecastParts:
+        """Return the forecast at the stop before each request."""
+        return live.chain_parts(requests)
 
 
 def make_realtime_model(name: str) -> RealtimeModel:

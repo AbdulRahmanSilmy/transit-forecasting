@@ -38,3 +38,17 @@ Exploration from before the charter is in [exploration/](exploration/) and in is
   - **R1 improves to 8 to 14% better than R0** leaned. The bug made buses arrive too early after the stops where they wait.
   - P improves a little but stays at least 20% worse than R0.
   - R1 is still worse than R0 under 3 min ahead, where holding matters little.
+- Git: [2cc8e37](https://github.com/AbdulRahmanSilmy/transit-forecasting/commit/2cc8e37) (clean)   MLflow run: [15d9d5c06be043ed998d4830b05b1c7d](http://127.0.0.1:5000/#/experiments/2/runs/15d9d5c06be043ed998d4830b05b1c7d)
+- Results (1,160,235 predictions, 59 days, leaned): R0 0.549, P 0.710, **R1 0.489**. R1 vs R0 **−11.0% [−13.8, −8.1]**; P vs R0 +29.4% [+24.5, +34.7]. As published or as forecast, without the lean: R0 0.649, P 0.773, R1 0.603; R1 vs R0 −7.1% [−10.7, −3.2].
+- Full results and interpretation are under RT-E003, which scores the same forecasts again with their errors split by stop.
+
+### RT-E003: the baselines again, with errors split into departure, holding and travel
+
+- Hypothesis: RT0 ([#88](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/88)). The owner asked for this split on 2027-01-01, to help diagnose models. It never decides.
+- Gain estimate: not applicable.
+- Owner's guess: not asked.
+- Prediction before running:
+  - Every score equals RT-E002's.
+  - Travel to stop 6 (`140049`) is the largest travel error for every method, because it is the longest segment.
+  - R1's travel errors are smaller than Transit BC's at most stops.
+  - At stop 12 every method expects early buses to wait longer than they do, so the holding bias there is negative (#69).

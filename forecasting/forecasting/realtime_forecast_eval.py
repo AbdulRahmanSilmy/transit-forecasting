@@ -500,6 +500,10 @@ def _add_truth(
     left = measured["departure_time"].fillna(naive["departure_time"])[first]
     left = pd.Series(clock_seconds(left), index=visits.loc[first, "journey"])
     visits["departure"] = visits["journey"].map(left)
+    # Departures from later stops only come from vehicles: the feed's own can
+    # be the schedule instead of what happened (#69).
+    visits["left"] = clock_seconds(measured["departure_time"])
+    visits.loc[first, "left"] = visits.loc[first, "departure"]
     # The position that shows an arrival is published within a minute of it.
     shown = clock_seconds(measured["arrival_after"]) + 60
     visits["truth_known"] = np.fmax(shown, clock_seconds(naive["feed_timestamp"]))
@@ -528,8 +532,9 @@ def _reasons(visits: pd.DataFrame, source: pd.DataFrame, data_end: float) -> pd.
 def _estimates(
     trip_updates: pd.DataFrame, journeys: pd.DataFrame, visits: pd.DataFrame
 ) -> pd.DataFrame:
-    """List Transit BC's published arrival estimates by visit and time."""
-    columns = [*JOURNEY_COLUMNS, "stop_sequence", "feed_timestamp", "arrival_time"]
+    """List Transit BC's published estimates by visit and time."""
+    columns = [*JOURNEY_COLUMNS, "stop_sequence", "feed_timestamp"]
+    columns += ["arrival_time", "departure_time"]
     frame = trip_updates[columns + (["id"] if "id" in trip_updates else [])]
     frame = frame.dropna(subset=["trip_start_timestamp"])
     frame = frame.assign(
@@ -543,9 +548,10 @@ def _estimates(
     )
     frame["published"] = clock_seconds(frame["feed_timestamp"])
     frame["arrival"] = clock_seconds(frame["arrival_time"])
+    frame["departure"] = clock_seconds(frame["departure_time"])
     order = ["visit", "published"] + (["id"] if "id" in frame else [])
     frame = frame.sort_values(order, kind="stable", ignore_index=True)
-    return frame[["visit", "published", "arrival"]]
+    return frame[["visit", "published", "arrival", "departure"]]
 
 
 def _replay(
@@ -689,6 +695,33 @@ def scored_requests(
 
 
 # ------------------------------------------------------------------ live view
+@dataclass(frozen=True)
+class ForecastParts:
+    """What a method forecasts at the stop before each request.
+
+    This is enough to split its error into leaving that stop and the travel
+    after it. Times are seconds after the request's minute.
+
+    Attributes
+    ----------
+    arrive_before, leave_before : numpy.ndarray
+        Forecast arrival at and departure from the stop before the requested
+        one; NaN if there is none.
+    arrive : numpy.ndarray
+        Forecast arrival at the requested stop, before it is moved up to the
+        present.
+    saw_arrival, saw_departure : numpy.ndarray
+        Whether the method starts from the bus's observed arrival at, or
+        departure from, the stop before. It then forecasts neither.
+    """
+
+    arrive_before: np.ndarray
+    leave_before: np.ndarray
+    arrive: np.ndarray
+    saw_arrival: np.ndarray
+    saw_departure: np.ndarray
+
+
 @dataclass(frozen=True)
 class RecurringForecast:
     """The recurring study's forecast, fitted before some cutoff.
@@ -880,6 +913,67 @@ class LiveView:
             0 at stops the bus was already seen to reach, and NaN at the first
             stop and where the chain is broken.
         """
+        arrivals, _ = self._chain_times(traversal, restart)
+        time = self.buses["time"].to_numpy()[:, None]
+        # NaN where the bus was already there, which counts as now.
+        reached = self._already_reached() if restart else False
+        arrivals = np.where(reached, time, arrivals)
+        return np.maximum(arrivals - time, 0.0)
+
+    def chain_parts(
+        self,
+        requests: pd.DataFrame,
+        traversal: np.ndarray | None = None,
+        *,
+        restart: bool = True,
+    ) -> ForecastParts:
+        """Return what :meth:`chain` forecasts at the stop before each request.
+
+        Parameters
+        ----------
+        requests : pandas.DataFrame
+            ``state`` and ``position``, as given to a model.
+        traversal, restart
+            As in :meth:`chain`.
+
+        Returns
+        -------
+        ForecastParts
+            Forecasts at the stop before each request.
+        """
+        arrivals, departures = self._chain_times(traversal, restart)
+        state, position = requests["state"].to_numpy(), requests["position"].to_numpy()
+        time = self.buses["time"].to_numpy()[state]
+        unseen = np.zeros(len(state), dtype=bool)
+        seen = self._seen_before(requests) if restart else (unseen, unseen)
+        return ForecastParts(
+            arrivals[state, position - 1] - time,
+            departures[state, position - 1] - time,
+            arrivals[state, position] - time,
+            *seen,
+        )
+
+    def _seen_before(self, requests: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        """Mark requests whose bus was seen to reach, or leave, the stop before."""
+        state, before = (
+            requests["state"].to_numpy(),
+            requests["position"].to_numpy() - 1,
+        )
+        departed = self.buses["left_position"].to_numpy()[state] >= before
+        return self._already_reached()[state, before] | departed, departed
+
+    def _already_reached(self) -> np.ndarray:
+        """Mark the stops each bus was seen to reach, once its departure shows."""
+        left = self.buses["left_position"].to_numpy()[:, None]
+        at = self.buses["at_position"].to_numpy()[:, None]
+        position = np.arange(self._visits.shape[1])
+        reached = (left >= position) | (at == position)
+        return (left >= 0) & (position > 0) & reached
+
+    def _chain_times(
+        self, traversal: np.ndarray | None, restart: bool
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Chain arrivals and departures, NaN where the bus was seen to do them."""
         traversal = self.recurring_traversal if traversal is None else traversal
         if traversal.shape != self._visits.shape:
             raise ValueError("traversal needs one row per state and one column a stop.")
@@ -892,6 +986,7 @@ class LiveView:
         reached_time = buses["reached_time"].to_numpy()
         anchor = self._prepared.visits["anchor"].to_numpy()[self._visits[:, 0]]
         arrivals = np.full(traversal.shape, np.nan)
+        departures = np.full(traversal.shape, np.nan)
         previous = np.full(len(self), np.nan)
         for position in range(1, traversal.shape[1]):
             stop = position - 1
@@ -910,13 +1005,14 @@ class LiveView:
                     ),
                 )
                 leave = np.where(here, np.maximum(leave, time), leave)
+            departures[:, stop] = np.where(moving & (left >= stop), np.nan, leave)
             leave = np.where(moving & (left == stop), left_time, leave)
             arrive = leave + traversal[:, position]
             arrive = np.where(moving, np.maximum(arrive, time), arrive)
             done = moving & ((left >= position) | (at == position))
             previous = np.where(done, np.nan, arrive)
-            arrivals[:, position] = np.where(done, time, arrive)
-        return np.maximum(arrivals - time[:, None], 0.0)
+            arrivals[:, position] = previous
+        return arrivals, departures
 
     def recent_traversals(self, max_buses: int = SLOWDOWN_BUSES) -> pd.DataFrame:
         """List earlier buses' latest finished trips over the segments ahead.
@@ -1038,8 +1134,8 @@ class LiveView:
         Returns
         -------
         pandas.DataFrame
-            ``arrival`` (seconds after ``time``, as published, so it can be
-            negative; NaN if there is none) and ``age`` in seconds.
+            ``arrival`` and ``departure`` (seconds after ``time``, as published,
+            so they can be negative; NaN if there is none) and ``age`` in seconds.
         """
         source = self._prepared.estimates
         time = requests["time"].to_numpy(float)
@@ -1052,8 +1148,28 @@ class LiveView:
         published = np.where(known, source["published"].to_numpy()[row], np.nan)
         if (published[known] > time[known]).any():
             raise AssertionError("An estimate published after t reached the live view.")
-        arrival = np.where(known, source["arrival"].to_numpy()[row], np.nan)
-        return pd.DataFrame({"arrival": arrival - time, "age": time - published})
+        arrival, departure = (
+            np.where(known, source[name].to_numpy()[row], np.nan)
+            for name in ("arrival", "departure")
+        )
+        return pd.DataFrame(
+            {
+                "arrival": arrival - time,
+                "departure": departure - time,
+                "age": time - published,
+            }
+        )
+
+    def transit_bc_parts(self, requests: pd.DataFrame) -> ForecastParts:
+        """Return Transit BC's newest estimates at the stop before each request."""
+        before = self._visits[requests["state"], requests["position"] - 1]
+        there = self.transit_bc(requests.assign(visit=before))
+        return ForecastParts(
+            there["arrival"].to_numpy(),
+            there["departure"].to_numpy(),
+            self.transit_bc(requests)["arrival"].to_numpy(),
+            *self._seen_before(requests),
+        )
 
     def hide_earlier_buses(self) -> LiveView:
         """Return the same view with no earlier buses."""
@@ -1165,6 +1281,9 @@ class RealtimeModel(Protocol):
 
         ``requests`` has ``state`` (row of the live view), ``position``,
         ``visit`` and ``time``.
+
+        A model can also have ``predict_parts(requests, live)``, returning
+        :class:`ForecastParts`. Its errors are then split by stop too.
         """
 
 
@@ -1445,10 +1564,18 @@ def evaluate_fold(
             chosen["big_slowdown"] = big_slowdowns(requests, live, config)
             _add_controls(chosen, requests, live, fitted, leans, config)
             _add_ranges(chosen, requests, live, fitted)
+            _add_parts(chosen, requests, live, fitted, prepared)
             for name, values in predicted.items():
                 chosen[f"lean_{name}"] = leans[name].apply(values)
-        elif RECURRING in fitted:
-            predicted[RECURRING] = _predict(fitted[RECURRING], requests, live)
+        else:
+            if RECURRING in fitted:
+                predicted[RECURRING] = _predict(fitted[RECURRING], requests, live)
+            # Only these minutes show how well the first departure is forecast.
+            first = chosen["position"].eq(1).to_numpy()
+            parts = chosen.loc[first].copy()
+            _add_parts(parts, requests.loc[first], live, fitted, prepared)
+            held = [c for c in parts if c.startswith("hold_")]
+            chosen = chosen.join(parts[["from_stop_id", *held]])
         for name, values in predicted.items():
             chosen[f"raw_{name}"] = values
         results.append(chosen)
@@ -1501,6 +1628,44 @@ def _add_ranges(
             values = model.predict_quantiles(requests, live, RANGE_LEVELS)
             for column, level in enumerate(RANGE_LEVELS):
                 rows[f"q{100 * level:.0f}_{name}"] = values[:, column]
+
+
+def _add_parts(
+    rows: pd.DataFrame,
+    requests: pd.DataFrame,
+    live: LiveView,
+    models: Mapping[str, RealtimeModel],
+    prepared: Prepared,
+) -> None:
+    """Split each forecast's error into leaving the stop before and the travel.
+
+    Adds ``from_stop_id`` and, for each method that gives its parts,
+    ``hold_<method>`` and ``travel_<method>``: seconds the bus took longer than
+    forecast. At the first stop ``hold_`` is how late it left. ``hold_`` is NaN
+    once the bus was seen to leave, and both are NaN if vehicles didn't measure
+    the time needed.
+    """
+    visits = prepared.visits
+    before = prepared.grid[rows["journey"], rows["position"] - 1]
+    time = rows["time"].to_numpy(float)
+    reached = visits["arrival"].to_numpy()[before] - time
+    left = visits["left"].to_numpy()[before] - time
+    at_first = rows["position"].eq(1).to_numpy()
+    rows["from_stop_id"] = visits["stop_id"].to_numpy()[before]
+    parts = {TRANSIT_BC: live.transit_bc_parts(requests)}
+    for name, model in models.items():
+        if hasattr(model, "predict_parts"):
+            parts[name] = model.predict_parts(requests, live)
+    for name, part in parts.items():
+        late_reaching = np.where(
+            at_first | part.saw_arrival, 0.0, reached - part.arrive_before
+        )
+        late_leaving = np.where(part.saw_departure, 0.0, left - part.leave_before)
+        late = rows["actual"].to_numpy() - part.arrive
+        rows[f"hold_{name}"] = np.where(
+            part.saw_departure, np.nan, late_leaving - late_reaching
+        )
+        rows[f"travel_{name}"] = late - late_leaving
 
 
 def big_slowdowns(
@@ -1769,8 +1934,8 @@ def score_predictions(
     dict
         Tables keyed by name: ``coverage``, ``summary``, ``paired``, ``by_ahead``,
         ``by_fold``, ``by_group``, ``by_stop``, ``by_day``, ``holidays``,
-        ``before_departure``, ``controls`` and ``ranges``, plus the row and day
-        counts.
+        ``before_departure``, ``controls``, ``ranges`` and ``parts``, plus the
+        row and day counts.
     """
     names = methods_in(after)
     finite = np.isfinite(after[[f"lean_{name}" for name in names]])
@@ -1848,6 +2013,7 @@ def score_predictions(
         "before_departure": _before(before, config),
         "controls": _controls(rows, config),
         "ranges": _ranges(rows, names),
+        "parts": _parts(rows, before, names, config),
     }
 
 
@@ -1948,6 +2114,48 @@ def _ranges(rows: pd.DataFrame, names: Sequence[str]) -> pd.DataFrame:
                 {"method": name} | {key: v.mean() for key, v in inside.items()}
             )
     return pd.DataFrame(records)
+
+
+def _parts(
+    after: pd.DataFrame,
+    before: pd.DataFrame,
+    names: Sequence[str],
+    config: RealtimeConfig,
+) -> pd.DataFrame:
+    """Summarise errors in departure, holding and travel time by stop.
+
+    Uses forecasts without the lean, on rows where every method has the part.
+    Holding and travel come from the scored predictions. Departure from the
+    first stop comes from predictions made before it, because the bus has
+    already left in the scored ones. ``stop_id`` is the stop left for departure
+    and holding, and the stop reached for travel; ``all`` covers every stop.
+    """
+    names = [name for name in names if f"travel_{name}" in after]
+    if not names:
+        return pd.DataFrame()
+    holidays = [pd.Timestamp(day) for day in config.holidays]
+    early = before.loc[before["position"].eq(1) & ~before["service_day"].isin(holidays)]
+    records = []
+    for part, column, stop, rows in (
+        ("departure", "hold", "from_stop_id", early),
+        ("holding", "hold", "from_stop_id", after.loc[after["position"].gt(1)]),
+        ("travel", "travel", "stop_id", after),
+    ):
+        columns = [f"{column}_{name}" for name in names]
+        late = rows.loc[rows[columns].notna().all(axis=1), [stop, *columns]]
+        for frame in (late.assign(**{stop: "all"}), late):
+            groups = frame.groupby(stop)
+            for name, values in zip(names, columns):
+                table = pd.DataFrame(
+                    {
+                        "mae_s": frame[values].abs().groupby(frame[stop]).mean(),
+                        "bias_s": groups[values].mean(),
+                        "rows": groups.size(),
+                    }
+                )
+                table = table.rename_axis("stop_id").reset_index()
+                records.append(table.assign(part=part, method=name))
+    return pd.concat(records, ignore_index=True)
 
 
 def wrong_day_passes(controls: pd.DataFrame, config: RealtimeConfig) -> bool:

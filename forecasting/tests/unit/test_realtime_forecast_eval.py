@@ -18,6 +18,7 @@ import pytest
 import forecasting.realtime_forecast_eval as harness
 from forecasting.delay_forecast_eval import chain_with_dwell_model
 from forecasting.dwell_models import StopHoldDwell
+from forecasting.realtime_forecast_display import make_run_figures
 from forecasting.realtime_models import make_realtime_model
 
 STUDY = Path(__file__).parents[3] / "experiments" / "hwy97_realtime_delays"
@@ -538,6 +539,24 @@ def test_scores_are_the_plain_mean_over_common_rows(run, config):
     )
 
 
+def test_figures_draw_every_method_and_leave_gaps_open(run):
+    metrics = dict(run.metrics)
+    days = metrics["by_day"]
+    late = pd.to_datetime(days["group"]).ge("2026-10-10")
+    moved = pd.to_datetime(days["group"]) + pd.Timedelta(days=30)
+    metrics["by_day"] = days.assign(
+        group=pd.to_datetime(days["group"]).where(~late, moved)
+    )
+    stops = run.after["stop_id"].unique().tolist()
+    figures = make_run_figures(run.after, metrics, stops)
+    assert len(figures) == 5
+    first = figures["error_parts_by_stop"].data[0]
+    assert first.x[0] == "s1 (start)"
+    for trace in figures["atse_by_day"].data:
+        assert np.isnan(np.asarray(trace.y, dtype=float)).sum() == 1
+    assert len(figures["atse_by_minutes_ahead"].data) == 3
+
+
 class Leaky:
     """Reads the truth it should never see."""
 
@@ -637,3 +656,90 @@ def test_the_locked_test_needs_approval_and_a_finished_archive(raw, config):
     harness.check_test_access(config, approved=True, now=late)
     with pytest.raises(PermissionError):
         harness.run_folds(config, [raw], MODELS, split="test")
+
+
+# ------------------------------------------------------------- parts by stop
+def part_rows(prepared, config, after, model):
+    """Return one journey's rows with their errors split by stop."""
+    rows = after.loc[after["service_day"].eq("2026-10-06")]
+    rows = rows.loc[rows["journey"].eq(rows["journey"].iloc[0])].reset_index(drop=True)
+    requests, states = harness.make_requests(rows)
+    live = view(prepared, config, states)
+    harness._add_parts(rows, requests, live, {"m": model}, prepared)
+    rows["raw_m"] = model.predict(requests, live)
+    return rows
+
+
+class Nudged:
+    """R1 with one segment's travel time changed."""
+
+    def __init__(self, position=0, seconds=0.0):
+        self.position, self.seconds = position, seconds
+
+    def _traversal(self, live):
+        traversal = live.recurring_traversal.copy()
+        traversal[:, self.position] += self.seconds
+        return traversal
+
+    def predict(self, requests, live):
+        arrivals = live.chain(self._traversal(live))
+        return arrivals[requests["state"], requests["position"]]
+
+    def predict_parts(self, requests, live):
+        return live.chain_parts(requests, self._traversal(live))
+
+
+def test_a_wrong_travel_time_shows_only_on_its_own_segment(prepared, config):
+    after, _ = harness.scored_requests(prepared, config)
+    plain = part_rows(prepared, config, after, Nudged())
+    slow = part_rows(prepared, config, after, Nudged(2, 40.0))
+    # While the bus is on the segment, "should have arrived by now" can hide it.
+    ahead = plain["hold_m"].notna()
+    assert ahead.any()
+    change = (slow["travel_m"] - plain["travel_m"])[ahead]
+    expected = np.where(plain["position"][ahead].eq(2), -40.0, 0.0)
+    assert change.to_numpy() == pytest.approx(expected)
+    change = (slow["hold_m"] - plain["hold_m"])[ahead]
+    assert change.to_numpy() == pytest.approx(np.zeros(len(change)))
+
+
+@pytest.mark.parametrize("method", ["R0", "m"])
+def test_parts_add_up_to_the_arrival_error(prepared, config, method):
+    after, _ = harness.scored_requests(prepared, config)
+    rows = part_rows(prepared, config, after, Nudged(3, 25.0))
+    requests, states = harness.make_requests(rows)
+    live = view(prepared, config, states)
+    estimate = live.transit_bc(requests)["arrival"].to_numpy()
+    rows["late_R0"] = rows["actual"] - estimate
+    rows["late_m"] = rows["actual"] - rows["raw_m"]
+    checked = 0
+    for _, state in rows.sort_values("position").groupby("time"):
+        # From one stop to the next, the error grows by exactly the two parts.
+        parts = state[f"hold_{method}"].fillna(0) + state[f"travel_{method}"]
+        grown = state[f"late_{method}"].diff()
+        assert parts.iloc[1:].to_numpy() == pytest.approx(
+            grown.iloc[1:].to_numpy(), abs=1e-6
+        )
+        checked += len(state) - 1
+    assert checked > 10
+
+
+def test_departure_error_is_only_counted_at_the_first_stop(run):
+    parts = run.metrics["parts"]
+    assert set(parts["part"]) == {"departure", "holding", "travel"}
+    assert set(parts["method"]) == {"R0", "P", "R1"}
+    departure = parts.loc[parts["part"].eq("departure") & parts["stop_id"].ne("all")]
+    assert set(departure["stop_id"]) == {"s1"}
+    # Buses leave 30 s late and P expects them on time.
+    assert departure.set_index("method").loc["P", "bias_s"] == pytest.approx(30, abs=8)
+    holding = parts.loc[parts["part"].eq("holding") & parts["stop_id"].ne("all")]
+    assert "s1" not in set(holding["stop_id"])
+    same = parts.groupby(["part", "stop_id"])["rows"].nunique()
+    assert same.eq(1).all()
+
+
+def test_a_model_without_parts_is_still_scored(run, config):
+    after = run.after.drop(columns=["hold_R1", "travel_R1"])
+    metrics = harness.score_predictions(after, run.before, config)
+    assert set(metrics["parts"]["method"]) == {"R0", "P"}
+    assert set(metrics["summary"]["method"]) == {"R0", "P", "R1"}

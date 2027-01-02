@@ -75,10 +75,20 @@ def _lines(table: pd.DataFrame, value: str, names: Sequence[str]) -> go.Figure:
     return figure
 
 
+def _break_at_gaps(table: pd.DataFrame, max_days: int = 7) -> pd.DataFrame:
+    """Add an empty day after any longer gap, so lines aren't drawn across it."""
+    table = table.assign(group=pd.to_datetime(table["group"]))
+    days = pd.Series(np.sort(table["group"].unique()))
+    before_gap = days[days.diff().shift(-1).gt(pd.Timedelta(days=max_days))]
+    blank = table.loc[table["group"].isin(before_gap), ["group", "method", "version"]]
+    blank = blank.assign(group=blank["group"] + pd.Timedelta(days=1))
+    return pd.concat([table, blank]).sort_values("group", kind="stable")
+
+
 def make_run_figures(
     after: pd.DataFrame, metrics: Mapping[str, Any], stop_order: Sequence[str]
 ) -> dict[str, go.Figure]:
-    """Build the four standard figures of a run.
+    """Build the standard figures of a run.
 
     Parameters
     ----------
@@ -92,15 +102,15 @@ def make_run_figures(
     Returns
     -------
     dict of str to plotly.graph_objects.Figure
-        ``atse_by_minutes_ahead``, ``atse_by_day``, ``bias_by_stop`` and
-        ``single_trips``.
+        ``atse_by_minutes_ahead``, ``atse_by_day``, ``bias_by_stop``,
+        ``single_trips`` and ``error_parts_by_stop``.
     """
     names = metrics["coverage"]["method"].tolist()
     sample = f"{metrics['rows']:,} predictions on {metrics['days']} days"
     ahead = _lines(metrics["by_ahead"], "atse", names)
     ahead.update_xaxes(title="Minutes until the bus actually arrived")
     ahead.update_yaxes(title="ATSE (lower is better)", rangemode="tozero")
-    daily = _lines(metrics["by_day"], "atse", names)
+    daily = _lines(_break_at_gaps(metrics["by_day"]), "atse", names)
     daily.update_xaxes(title="Service day")
     daily.update_yaxes(title="ATSE (lower is better)", rangemode="tozero")
 
@@ -131,7 +141,65 @@ def make_run_figures(
             620,
         ),
         "single_trips": _single_trips(after, names, stop_order),
-    }
+    } | (
+        {"error_parts_by_stop": _error_parts(metrics["parts"], names, stop_order)}
+        if len(metrics["parts"])
+        else {}
+    )
+
+
+def _error_parts(
+    parts: pd.DataFrame, names: Sequence[str], stop_order: Sequence[str]
+) -> go.Figure:
+    """Show departure, holding and travel errors stop by stop."""
+    start = parts.loc[parts["part"].eq("departure"), "stop_id"]
+    start = next((stop for stop in start if stop != "all"), None)
+    order = ([] if start in stop_order else [start]) + list(stop_order)
+    figure = make_subplots(
+        rows=2,
+        cols=2,
+        shared_xaxes=True,
+        vertical_spacing=0.08,
+        horizontal_spacing=0.09,
+        subplot_titles=["Leaving each stop", "Travel to each stop", "", ""],
+    )
+    leaving = parts["part"].isin(["departure", "holding"])
+    for column, chosen in enumerate((leaving, parts["part"].eq("travel")), start=1):
+        table = parts.loc[chosen & parts["stop_id"].ne("all")]
+        for name, (label, color, _) in _look(names).items():
+            part = table.loc[table["method"].eq(name)].set_index("stop_id")
+            part = part.reindex([stop for stop in order if stop in part.index])
+            if part.empty:
+                continue
+            for row, value in enumerate(("mae_s", "bias_s"), start=1):
+                figure.add_scatter(
+                    x=[
+                        f"{stop} (start)" if stop == start else stop
+                        for stop in part.index
+                    ],
+                    y=part[value],
+                    name=label,
+                    legendgroup=name,
+                    showlegend=column == 1 and row == 1,
+                    mode="markers",
+                    marker=dict(size=9, color=color),
+                    customdata=part["rows"],
+                    hovertemplate="%{x}: %{y:.0f} s<br>%{customdata:,} predictions",
+                    row=row,
+                    col=column,
+                )
+        figure.add_hline(y=0, line=dict(color="#c3c2b7", width=1), row=2, col=column)
+    figure.update_xaxes(type="category", tickangle=-45)
+    figure.update_yaxes(rangemode="tozero", row=1)
+    figure.update_yaxes(title="Average error, s", row=1, col=1)
+    figure.update_yaxes(title="Later than forecast, s", row=2, col=1)
+    figure = _style(
+        figure,
+        "Where the error comes from, stop by stop",
+        "Not leaned. The first stop is its departure, from predictions made before it",
+        760,
+    )
+    return figure
 
 
 def _single_trips(

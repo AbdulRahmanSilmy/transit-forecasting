@@ -1,6 +1,6 @@
 """Issue #88: check the harness's first run with separate code.
 
-Three checks, none of which imports the real-time harness:
+Four checks, none of which imports the real-time harness:
 
 1. The forecast without live data (P) against the recurring study's saved E018
    forecasts, on every visit both scored in weeks 1-6.
@@ -9,6 +9,8 @@ Three checks, none of which imports the real-time harness:
    Segment times come from E018's saved forecasts.
 3. Every headline ATSE and paired change, from the saved predictions, with a
    standard error over days instead of a bootstrap.
+4. The parts of each error add up, and travel times measured from vehicles agree
+   with the feed's.
 
 Run from the repository root::
 
@@ -84,6 +86,31 @@ def check_scores(rows: pd.DataFrame) -> None:
                 f"  {name} vs {other}: {100 * mean / base:+.2f}% "
                 f"± {196 * error / base:.2f}"
             )
+
+
+def check_parts(rows: pd.DataFrame, e018: Path) -> None:
+    """Check the parts of each error against the whole, and travel against E018."""
+    rows = rows.sort_values(["trip_instance_key", "time", "stop_sequence"])
+    together = rows["visit"].diff().eq(1) & rows["time"].diff().eq(0)
+    print("\nError growth from one stop to the next, minus holding and travel")
+    for name in ("R0", "P", "R1"):
+        late = rows["actual"] - rows[f"raw_{name}"]
+        parts = rows[f"hold_{name}"].fillna(0) + rows[f"travel_{name}"]
+        # A forecast moved up to the present isn't the sum of its parts.
+        free = rows[f"raw_{name}"].gt(0) & rows[f"raw_{name}"].shift().gt(0)
+        gap = (late.diff() - parts)[together & (free | (name == "R0"))].dropna().abs()
+        print(f"  {name}: {len(gap):,} rows, largest gap {gap.max():.4f} s")
+    saved = pd.read_csv(
+        e018 / "traversals.csv.gz",
+        usecols=[*KEY, "actual_traversal_s", f"trav_{MODEL}"],
+    )
+    both = rows.loc[rows["travel_P"].notna()].drop_duplicates(KEY).merge(saved, on=KEY)
+    measured = both["travel_P"] + both[f"trav_{MODEL}"]
+    gap = (measured - both["actual_traversal_s"]).dropna()
+    print(
+        f"Travel times from vehicles against the feed's: {len(gap):,} visits, "
+        f"median gap {gap.median():+.1f} s, median size {gap.abs().median():.1f} s"
+    )
 
 
 def last_before(frame: pd.DataFrame, time: float) -> pd.DataFrame:
@@ -227,6 +254,7 @@ def main() -> None:
     rows["weeks"] = np.where(late, "weeks 7-9", "weeks 1-6")
     check_recurring(rows, args.e018)
     check_scores(rows)
+    check_parts(rows, args.e018)
     check_by_hand(rows, args.e018, args.snapshot, args.count)
 
 

@@ -99,6 +99,26 @@ Holidays are left out of the days it learns from. A group with no training predi
 - **The other measures** the charter lists, overall and by fold, time ahead, stop and period, and for weeks 1–6 and 7–9.
 - **Very large errors:** the size of the error, early or late, is over `large_error_tolerances` times the tolerance at the actual time ahead. The 3× weight for early buses isn't used here.
 
+## Errors by part
+
+The charter's chain means an arrival error builds up stop by stop, so the harness splits it. For one bus and minute:
+
+error at stop $k$ = error at stop $k-1$ + holding error at stop $k-1$ + travel error from $k-1$ to $k$
+
+| Part | Measured on | Reported for |
+|---|---|---|
+| Departure | predictions made before the bus left its first stop | the first stop |
+| Holding | scored predictions where the bus hasn't yet left the stop | each stop after the first, except the last |
+| Travel | scored predictions | each stop reached |
+
+- Each has a mean absolute error and a bias (positive when the bus took longer, or left later, than forecast), by stop and overall. They use forecasts without the lean, on rows where every method has the part. **They never decide anything.**
+- **Actual times come from vehicle positions.** Rows where the departure wasn't measured are left out.
+- **Transit BC** publishes departure estimates too, so its errors split the same way.
+- **Once the bus is seen to leave a stop,** later forecasts start from that, so only travel is left. P never looks at the bus and keeps its forecast.
+- **Parts can cancel.** A bus forecast to arrive early is also forecast to wait, so a holding error can undo an earlier one. A part can get worse while arrivals improve, so read the bias along with the size.
+- **A model takes part** by having `predict_parts(requests, live)`, which returns `ForecastParts`. Models built on the chain return `live.chain_parts(...)`. A model that forecasts arrivals directly can leave it out, and is then missing from these tables only.
+- The changed-future check covers the forecasts, not these parts.
+
 ## Checks
 
 | Check | Passes when |
@@ -115,7 +135,7 @@ Holidays are left out of the days it learns from. A group with no training predi
 
 MLflow, in the existing local store and the experiment `hwy97_realtime_delays`, as in the [recurring study](../hwy97_recurring_delays/HARNESS.md#run-tracking-mlflow): git hash, dirty flag, split, model, hypothesis and log ID as tags; `config.json` as params; scores and check results as metrics. Artifacts are `predictions.parquet`, `metrics.json`, `audit.csv`, the fitted leans and the figures. Each run prints a row for [LOG.md](LOG.md).
 
-**Figures:** ATSE by time ahead for every method, ATSE by day, bias by stop, and a few single trips showing each forecast minute by minute against the actual arrival.
+**Figures:** ATSE by time ahead for every method, ATSE by day, bias by stop, errors by part and stop, and a few single trips showing each forecast minute by minute against the actual arrival.
 
 ## Unit tests
 
@@ -131,4 +151,5 @@ MLflow, in the existing local store and the experiment `hwy97_realtime_delays`, 
 - UBCO has no scored row under 6 min;
 - locked days are refused through every option;
 - a model that reads the future fails the changed-future check, and nothing is scored;
-- the forecast without live data equals the recurring study's own chain.
+- the forecast without live data equals the recurring study's own chain, and each stop is held by its own rule;
+- a wrong travel time shows only on its own segment, and the parts add up from stop to stop.
