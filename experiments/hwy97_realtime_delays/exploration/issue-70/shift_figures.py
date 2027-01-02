@@ -11,10 +11,13 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from arrival_truth import BUCKET_EDGES, BUCKETS, EARLY_LIMIT, LATE_LIMIT, SEED
 from figures import BLUE, INK, MUTED, ORANGE, WINDOW, style
 from plotly.subplots import make_subplots
+from shift_estimates import errors
 
 from forecasting.exploration_tracking import ExplorationSession
 
@@ -115,7 +118,119 @@ def stale(out: Path) -> tuple[go.Figure, str]:
     return figure, "Can the benchmark prefer a forecast known to be worse?"
 
 
-FIGURES = {"best_shift": best_shift, "stale": stale}
+def windows(out: Path) -> tuple[go.Figure, str]:
+    """Scatter bus earliness and lateness over the benchmark's accuracy windows.
+
+    The dots are a random sample, the same in both panels. The median, the 10th
+    to 90th percentile lines and the shares use every estimate.
+    """
+    lean, points, low, high = 45, 5000, -6, 9
+    frame = errors(pd.read_parquet(out / "samples.parquet"))
+    frame["ahead"] = frame["lead"] / 60
+    chosen = frame.sample(points, random_state=SEED)
+    step = (frame["ahead"] * 2).astype(int) / 2 + 0.25  # half-minute bins
+    titles = ("As published", f"Every prediction moved {lean} s earlier")
+    scores = {0: [], lean: []}
+    figure = make_subplots(
+        rows=1,
+        cols=2,
+        shared_yaxes=True,
+        horizontal_spacing=0.03,
+        subplot_titles=titles,
+    )
+    for col, shift in enumerate((0, lean), start=1):
+        for bucket, name in enumerate(BUCKETS):
+            start, end = BUCKET_EDGES[bucket] / 60, BUCKET_EDGES[bucket + 1] / 60
+            bottom, top = -EARLY_LIMIT[bucket] / 60, LATE_LIMIT[bucket] / 60
+            figure.add_shape(
+                type="rect",
+                x0=start,
+                x1=end,
+                y0=bottom,
+                y1=top,
+                fillcolor="#a9ecd2",
+                opacity=1,
+                line=dict(color="#1fce91", width=1.5),
+                layer="below",
+                row=1,
+                col=col,
+            )
+            late = shift - frame.loc[frame["bucket"].eq(bucket), "error"]
+            inside = late.between(-EARLY_LIMIT[bucket], LATE_LIMIT[bucket]).mean()
+            scores[shift].append(inside)
+            figure.add_annotation(
+                x=(start + end) / 2,
+                y=high - 0.9,
+                text=f"{name} min<br><b>{inside:.0%}</b>",
+                showarrow=False,
+                font=dict(color=INK, size=13),
+                row=1,
+                col=col,
+            )
+        late = shift - chosen["error"]
+        limits = chosen["bucket"].to_numpy()
+        hit = (late >= -EARLY_LIMIT[limits]) & (late <= LATE_LIMIT[limits])
+        for mask, color, label in (
+            (hit, BLUE, "Accurate"),
+            (~hit, ORANGE, "Inaccurate"),
+        ):
+            figure.add_scatter(
+                x=chosen.loc[mask, "ahead"],
+                y=late[mask] / 60,
+                mode="markers",
+                name=label,
+                showlegend=col == 1,
+                marker=dict(size=4, color=color, opacity=0.4),
+                row=1,
+                col=col,
+            )
+        spread = ((shift - frame["error"]) / 60).groupby(step)
+        for quantile, dash, label in (
+            (0.5, "solid", "Median"),
+            (0.1, "dot", "10th and 90th percentile"),
+            (0.9, "dot", None),
+        ):
+            line = spread.quantile(quantile)
+            figure.add_scatter(
+                x=line.index,
+                y=line,
+                mode="lines",
+                name=label,
+                showlegend=col == 1 and label is not None,
+                line=dict(color=INK, width=2.5 if quantile == 0.5 else 1.5, dash=dash),
+                row=1,
+                col=col,
+            )
+        figure.add_hline(y=0, line=dict(color=MUTED, width=1), row=1, col=col)
+    for title, parts in zip(figure.layout.annotations[:2], scores.values()):
+        title.update(text=f"<b>{title.text}</b>: {np.mean(parts):.0%} accurate", y=1.01)
+    hidden = [
+        1 - ((shift - frame["error"]) / 60).between(low, high).mean()
+        for shift in (0, lean)
+    ]
+    style(
+        figure,
+        "Predictions don't run late overall; leaning early moves them off centre",
+        f"{WINDOW}. {points:,} of {len(frame):,} estimates drawn; lines and "
+        f"percentages use all. Up to {max(hidden):.1%} fall outside the axis",
+    )
+    figure.update_yaxes(range=[low, high], dtick=1, showgrid=False)
+    figure.update_yaxes(title_text="Bus arrived later than predicted, min", col=1)
+    figure.update_xaxes(
+        range=[15, 0],
+        tickvals=[0, 3, 6, 10, 15],
+        showgrid=False,
+        title_text="Minutes until the bus actually arrived",
+    )
+    figure.update_layout(
+        margin=dict(t=120, b=100),
+        legend=dict(y=-0.17, yanchor="top", x=0.5, xanchor="center"),
+    )
+    figure.update_layout(legend_itemsizing="constant")
+    return figure, "Is the benchmark's early lean correcting predictions that run late?"
+
+
+FIGURES = {"best_shift": best_shift, "stale": stale, "windows": windows}
 
 
 def main() -> None:
