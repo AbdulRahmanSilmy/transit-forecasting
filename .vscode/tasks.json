@@ -5,13 +5,36 @@
             "label": "MLflow UI",
             "detail": "Serve the local experiment store (data/mlflow) at http://127.0.0.1:5000 (one web worker, background jobs off, to save memory)",
             "type": "shell",
-            "command": "mkdir -p data/mlflow \"${userHome}/.cache\" && if (exec 3<>/dev/tcp/127.0.0.1/5000) 2>/dev/null; then echo 'Port 5000 is already in use (MLflow UI probably running in another window): http://127.0.0.1:5000'; else flock -n -E 75 \"${userHome}/.cache/mlflow-ui-5000.lock\" \"${userHome}/miniconda3/envs/transit_env/bin/mlflow\" ui --backend-store-uri sqlite:///data/mlflow/mlflow.db --host 127.0.0.1 --port 5000 --workers 1; [ $? -ne 75 ] || echo 'MLflow UI is already starting in another window: http://127.0.0.1:5000'; fi",
+            "command": "[ -d .git ] || { echo 'Linked worktree: run the MLflow UI from the main checkout'; exit 0; }; mkdir -p data/mlflow \"${userHome}/.cache\" && if (exec 3<>/dev/tcp/127.0.0.1/5000) 2>/dev/null; then echo 'Port 5000 is already in use (MLflow UI probably running in another window): http://127.0.0.1:5000'; else flock -n -E 75 \"${userHome}/.cache/mlflow-ui-5000.lock\" \"${userHome}/miniconda3/envs/transit_env/bin/mlflow\" ui --backend-store-uri sqlite:///data/mlflow/mlflow.db --host 127.0.0.1 --port 5000 --workers 1; [ $? -ne 75 ] || echo 'MLflow UI is already starting in another window: http://127.0.0.1:5000'; fi",
             "options": {
                 "cwd": "${workspaceFolder}",
                 "env": {
                     "MLFLOW_DISABLE_AGENT_HINT": "1",
                     "MLFLOW_SERVER_ENABLE_JOB_EXECUTION": "false"
                 },
+                "shell": {
+                    "executable": "/bin/bash",
+                    "args": ["-c"]
+                }
+            },
+            "isBackground": true,
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "dedicated",
+                "showReuseMessage": false
+            },
+            "runOptions": {
+                "runOn": "folderOpen"
+            }
+        },
+        {
+            "label": "Sync issue worktrees",
+            "detail": "Show the worktrees of open GitHub issues as folders in transit-forecasting.code-workspace",
+            "type": "shell",
+            "command": "[ -d .git ] || exit 0; exec python3 .vscode/sync_worktrees.py --watch",
+            "options": {
+                "cwd": "${workspaceFolder}",
                 "shell": {
                     "executable": "/bin/bash",
                     "args": ["-c"]
