@@ -230,6 +230,21 @@ pre-commit install
 
 The hooks run black, isort, ruff and basic whitespace and YAML checks.
 
+### Issue worktrees in VS Code
+
+Open `transit-forecasting.code-workspace` (*File* → *Open Workspace from File…*) instead of the
+folder to see the worktree of every open issue as its own workspace folder. Create the file once
+from the main checkout (it is ignored by Git):
+
+```bash
+python3 .vscode/sync_worktrees.py
+```
+
+The **Sync issue worktrees** task in [.vscode/tasks.json](.vscode/tasks.json) then checks every
+30 seconds while the window is open. It adds worktrees named `.claude/worktrees/issue-<number>...`
+and drops them once the issue is closed. It never deletes a worktree: do that with
+`git worktree remove`. It needs the GitHub CLI (`gh`), logged in.
+
 ### Contributing
 
 - Commit messages start with a type prefix (`Add:`, `Fix:`, `Refactor:`,
