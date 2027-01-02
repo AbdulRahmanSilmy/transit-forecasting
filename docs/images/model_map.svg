@@ -24,24 +24,24 @@
 <rect x="50" y="460" width="280" height="88" rx="44"/></g>
 <rect x="500" y="460" width="260" height="88" rx="44" fill="#ffffff" stroke="#c1121f" stroke-width="3"/>
 
-<g text-anchor="middle" fill="#10131a" font-size="17" font-weight="600">
+<g text-anchor="middle" fill="#10131a" font-size="15.5" font-weight="600">
 <text x="190" y="114">First-stop departure delay</text><text x="630" y="114">Recurring travel time</text><text x="980" y="114">Real-time travel time</text>
 <text x="190" y="293">Starting delay</text><text x="630" y="293">Travel time to next stop</text>
 <text x="190" y="497">Delay leaving a stop</text><text x="630" y="497">Delay arriving at next stop</text><text x="980" y="484">Holding time</text></g>
-<g text-anchor="middle" fill="#555b68" font-size="14">
+<g text-anchor="middle" fill="#555b68" font-size="13">
 <text x="190" y="137">How late the bus will pull out</text><text x="630" y="137">What is usual at this time</text><text x="980" y="137">Adjusts usual for today</text>
 <text x="190" y="317">predicted, then observed</text><text x="630" y="317">usual, or adjusted for today</text>
 <text x="190" y="521">first time: the starting delay</text><text x="630" y="521">this is the forecast</text>
 <text x="980" y="503">Early buses wait for the</text><text x="980" y="519">timetable at some stops</text></g>
-<g text-anchor="middle" fill="#0b4f8a" font-size="14" font-weight="600">
+<g text-anchor="middle" fill="#0b4f8a" font-size="13" font-weight="600">
 <text x="190" y="162">Planned: departure study</text><text x="630" y="162">Built: recurring study</text><text x="980" y="162">Planned: real-time study</text></g>
-<text x="980" y="539" font-size="14" font-weight="600" fill="#0b4f8a" text-anchor="middle">Built: recurring study</text>
-<g text-anchor="middle" fill="#10131a" font-size="14">
+<text x="980" y="539" font-size="13" font-weight="600" fill="#0b4f8a" text-anchor="middle">Built: recurring study</text>
+<g text-anchor="middle" fill="#10131a" font-size="13">
 <text x="190" y="46">Previous trip, time at the terminal</text><text x="630" y="46">Weekday, hour and road segment</text><text x="980" y="46">Earlier Route 97 buses today</text>
 <text x="436" y="296">This bus’s</text><text x="436" y="314">live delay</text>
 <text x="813" y="104">usual</text><text x="813" y="121">travel time</text>
 <text x="413" y="476">+ travel time</text><text x="413" y="493">− scheduled time</text>
 <text x="813" y="476">arrival</text><text x="813" y="493">delay</text>
 <text x="640" y="643">delay leaving that stop, which starts the next step</text></g>
-<g fill="#10131a" font-size="14"><text x="202" y="213">until the bus leaves</text><text x="642" y="213">used alone today</text><text x="968" y="250" text-anchor="end">adjusted travel time</text></g>
+<g fill="#10131a" font-size="13"><text x="202" y="213">until the bus leaves</text><text x="642" y="213">used alone today</text><text x="968" y="250" text-anchor="end">adjusted travel time</text></g>
 </svg>
