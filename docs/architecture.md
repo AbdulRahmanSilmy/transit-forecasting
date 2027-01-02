@@ -48,7 +48,7 @@ flowchart LR
 | Data access | `forecasting.backtest_data`, `r2_archive`, `static_gtfs` | Analysis machine | [Backtest data](backtest-data.md) |
 | Analyses and models | [forecasting/](../forecasting) | Analysis machine | [forecasting README](../forecasting/README.md), [docs index](README.md) |
 | Research studies | [experiments/](../experiments) | Analysis machine | [Agent research loop](agent-research-loop.md) |
-| Run store | local MLflow, `data/mlflow/` | Analysis machine | [README](../README.md#viewing-experiment-results-mlflow) |
+| Run store | local MLflow, `data/mlflow/` | Analysis machine | [development guide](development.md#viewing-experiment-results-mlflow) |
 
 ## Data flow
 
