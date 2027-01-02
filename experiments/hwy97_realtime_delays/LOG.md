@@ -13,4 +13,12 @@ Exploration from before the charter is in [exploration/](exploration/) and in is
 
 ## Entries
 
-None yet.
+### RT-E001: the three baselines
+
+- Hypothesis: RT0 ([#88](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/88)). This run sets the scores every later model is compared with.
+- Gain estimate: not applicable; these are the reference forecasts.
+- Owner's guess: not asked.
+- Prediction before running (Transit BC's own score was already known: 0.549 leaned, 0.649 as published, all nine weeks):
+  - **R1 beats Transit BC by about 10%** leaned (5 to 18%). Both know where the bus is, and the recurring study's travel times are better than the schedule's.
+  - **P is far worse than Transit BC**, by 50% or more. It doesn't know when the bus left, and that costs most in the last minutes, where the tolerance is smallest.
+  - R1's advantage over Transit BC is largest from 20 min ahead and smallest under 6 min.

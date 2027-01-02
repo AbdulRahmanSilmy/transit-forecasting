@@ -216,14 +216,14 @@ Settled in the charter review (2027-01-01, #86):
 
 | ID | Hypothesis | Cheapest test | Status |
 |---|---|---|---|
-| RT0 | Build the harness and score R0, P and R1 | Reproduce Transit BC's ATSE on weeks 1–6 (0.663 as published) before scoring anything of ours | proposed |
-| RT1 | **R2:** the latest Route 97 travel times are better than the usual ones on the segments just ahead, and worse further on | Replace each segment's usual time with a recent-weighted average from earlier buses; compare with R1 by time ahead | proposed |
-| RT2 | **R3:** a blend of recent and usual times, weighted by time ahead and the age of the observation, beats both | Fit the weights from training days | proposed |
-| RT3 | **C1:** a model of each segment's current state, fading back to usual over time and linked to neighbouring segments, beats the blend | Kalman filter on how far travel times are from usual | proposed |
-| RT4 | **C2:** letting the model tolerate outliers, or switch between normal and incident traffic, helps after big slowdowns | C1 with heavier tails; judge on the big-slowdown results as well as overall | proposed |
-| RT5 | **C3:** a learned model with live features beats the structured ones | Gradient-boosted trees on the error left by R1 | proposed |
-| RT6 | A bus that has been slow for its conditions so far stays slow on the next segments | Add the bus's own recent pace to the best model so far | proposed |
-| RT7 | The holding rule is wrong at stop 12: the feed shows early buses waiting there, but vehicle positions show 65% left more than 30 s early (#69) | Learn that stop's rule from vehicle departures; compare errors at stops 13 and 14 | proposed |
+| RT0 ([#88](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/88)) | Build the harness and score R0, P and R1 | Reproduce Transit BC's ATSE on weeks 1–6 (0.663 as published) before scoring anything of ours | waiting for the owner's review |
+| RT1 ([#89](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/89)) | **R2:** the latest Route 97 travel times are better than the usual ones on the segments just ahead, and worse further on | Replace each segment's usual time with a recent-weighted average from earlier buses; compare with R1 by time ahead | proposed |
+| RT2 ([#90](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/90)) | **R3:** a blend of recent and usual times, weighted by time ahead and the age of the observation, beats both | Fit the weights from training days | proposed |
+| RT3 ([#91](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/91)) | **C1:** a model of each segment's current state, fading back to usual over time and linked to neighbouring segments, beats the blend | Kalman filter on how far travel times are from usual | proposed |
+| RT4 ([#92](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/92)) | **C2:** letting the model tolerate outliers, or switch between normal and incident traffic, helps after big slowdowns | C1 with heavier tails; judge on the big-slowdown results as well as overall | proposed |
+| RT5 ([#93](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/93)) | **C3:** a learned model with live features beats the structured ones | Gradient-boosted trees on the error left by R1 | proposed |
+| RT6 ([#94](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/94)) | A bus that has been slow for its conditions so far stays slow on the next segments | Add the bus's own recent pace to the best model so far | proposed |
+| RT7 ([#95](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/95)) | The holding rule is wrong at stop 12: the feed shows early buses waiting there, but vehicle positions show 65% left more than 30 s early (#69) | Learn that stop's rule from vehicle departures; compare errors at stops 13 and 14 | proposed |
 
 The link to stop 6 deserves attention throughout. It is the longest segment and the only one where earlier buses clearly carry information for over an hour (#69).
 
