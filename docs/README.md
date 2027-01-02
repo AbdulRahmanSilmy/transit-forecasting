@@ -45,9 +45,6 @@ interpretation limits.
   observations, and a proposed baseline ladder for the real-time study.
 - [ATSE](atse-metric.md): the measure that decides the real-time study. It is a
   continuous version of the ETA Accuracy Benchmark that reaches 60 min ahead.
-- [Early warning of cancelled trips](cancellation-early-warning.md): a first look
-  at whether DriveBC road events show a cancellation before BC Transit's feed
-  does. Not part of any study.
 
 ## Process
 
