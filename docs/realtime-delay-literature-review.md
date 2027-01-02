@@ -389,6 +389,10 @@ Open questions to settle with the owner in the charter, each with its own issue:
    and are reported separately.
 2. **External data** ([#66](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/66)). Ingest DriveBC Open511 events as an incident signal (a
    regime indicator for C2), or keep the study feed-only?
+   **Decided (owner, 2027-01-01):** DriveBC incidents are not a model input.
+   Trips near one hold 6.0% of the recurring forecast's error, and only 3.2% is
+   above normal for those stops. They can still label unusual days in error
+   analysis.
 3. **Truth for short leads** ([#67](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/67)). The stale-final-report rule and position-based
    arrivals ([#12](https://github.com/AbdulRahmanSilmy/transit-forecasting/issues/12)) matter more at short horizons, where errors are small.
    **Decided (owner, 2026-12-27):** the true arrival comes from vehicle positions,

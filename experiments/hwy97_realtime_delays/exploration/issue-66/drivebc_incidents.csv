@@ -1,0 +1,9 @@
+id,created,last_update,severity,direction,description
+RIDE-102500,2026-09-17T23:25:25-07:00,2026-09-18T03:25:23-07:00,MAJOR,BOTH,"Vehicle incident from Highway 97, In Kelowna and Richter St to In Kelowna and Gordon Dr. Road closure."
+RIDE-102620,2026-09-22T05:29:26-07:00,2026-09-22T08:53:07-07:00,MAJOR,S,"Vehicle incident from Highway 97, CAMPBELL ROAD to In Kelowna and PANDOSY STREET. Bridge closed. Expect delays due to congestion."
+RIDE-102885,2026-09-27T13:06:02-07:00,2026-09-27T13:29:41-07:00,MAJOR,E,"Vehicle incident at Highway 97, In Kelowna and At Abbott Street. Left lane blocked. Expect delays due to congestion."
+RIDE-102902,2026-09-28T08:18:38-07:00,2026-09-28T08:19:04-07:00,MAJOR,N,"Vehicle stall at Highway 97, In West Kelowna. Right lane blocked. Expect delays due to congestion."
+RIDE-103169,2026-10-04T12:14:11-07:00,2026-10-04T12:36:43-07:00,MINOR,N,"Vehicle stall at Highway 97, In Kelowna. Right lane blocked."
+RIDE-103342,2026-10-07T12:51:23-07:00,2026-10-07T13:11:43-07:00,MAJOR,N,"Vehicle incident at Highway 97, In Kelowna and Banks Road. Right lane blocked. Emergency vehicles on scene."
+RIDE-104027,2026-10-21T21:45:26-07:00,2026-10-21T22:20:56-07:00,MINOR,N,"Vehicle incident at Highway 97, In Kelowna and At Highway 33. Right lane blocked."
+RIDE-104337,2026-10-26T10:04:48-07:00,2026-10-26T14:03:30-07:00,MAJOR,BOTH,"Traffic signal out at Highway 97, In Kelowna and Pandosy Street. Expect delays."
